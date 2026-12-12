@@ -4,77 +4,279 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>审核台测速测试</title>
+<title>审核工作台</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ec;color:#2b2622}
-main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:24px;margin:8px 0 6px}.sub{color:#7a7064;font-size:14px;line-height:1.6}
-.stats{background:#fff;border:1px solid #e4dbcb;border-radius:14px;padding:12px 16px;margin:16px 0;font-size:15px;line-height:1.9}
-.stats b{color:#17784a}
-#playerWrap{display:none;background:#111;border-radius:16px;overflow:hidden;margin:16px 0}
-#playerWrap.open{display:block}
-video{display:block;width:100%;max-height:72vh;background:#000}
-#nowPlaying{padding:10px 14px;color:#eee;font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.card{background:#fff;border:1px solid #e4dbcb;border-radius:14px;overflow:hidden;cursor:pointer;padding:0;text-align:left;font:inherit}
-.card img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
-.card .meta{padding:9px 11px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
-.play{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#17784a;color:#fff;align-items:center;justify-content:center;font-size:12px}
-.card.active{outline:3px solid #17784a}
-.ms{color:#7a7064;font-size:13px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f3ec;color:#2b2622}
+header{position:sticky;top:0;background:#fffdf8;border-bottom:1px solid #e5dcc9;padding:12px 16px;z-index:5}
+header h1{font-size:20px;margin:0 0 4px}header p{margin:0;color:#7a7064;font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{border:1px solid #d8cdb4;background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+button.primary{background:#2f6b4f;color:#fff;border-color:#2f6b4f}
+button.on{background:#2f6b4f;color:#fff}button.warn.on{background:#b3543f;border-color:#b3543f}
+main{max-width:980px;margin:0 auto;padding:14px}
+.item{background:#fff;border:1px solid #e5dcc9;border-radius:16px;margin-bottom:12px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:10px 12px;cursor:pointer}
+.row img{width:54px;height:72px;object-fit:cover;border-radius:8px;background:#eee}
+.row.t{flex:1;min-width:0}.row.t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.t span{color:#7a7064;font-size:13px}
+.badge{font-size:12px;padding:3px 10px;border-radius:999px;background:#f0e8d8;color:#7a7064;white-space:nowrap}
+.badge.pass{background:#dcefe2;color:#1e6b45}.badge.fix{background:#f7e0d8;color:#a03d24}
+.body{display:none;border-top:1px solid #eee3cd;padding:12px}.item.open.body{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+.cell{position:relative;cursor:pointer;border-radius:10px;overflow:hidden;background:#eee;aspect-ratio:3/4}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell.n{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:999px}
+.cell.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.cell.has{position:absolute;right:6px;top:6px;background:#b3543f;color:#fff;font-size:11px;padding:2px 7px;border-radius:999px}
+.detail{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px}
+@media(max-width:720px){.detail{grid-template-columns:1fr}}
+.viewer{background:#111;border-radius:14px;overflow:hidden;position:relative}
+.viewer img,.viewer video{width:100%;display:block;max-height:72vh;object-fit:contain;background:#111}
+.bigplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;font-size:64px;text-shadow:0 2px 12px rgba(0,0,0,.7);cursor:pointer}
+.vbar{display:flex;align-items:center;gap:8px;background:#1c1c1c;color:#fff;padding:6px 10px;font-size:12px}
+.vbar input{flex:1}
+.nav{display:flex;gap:8px;align-items:center;margin:8px 0}
+.copy h3{margin:0 0 8px;font-size:18px}.copy.body-text{white-space:pre-wrap;line-height:1.65;font-size:15px}
+.copy.topics{color:#2f6b4f;margin-top:10px;line-height:1.6}
+textarea{width:100%;border:1px solid #d8cdb4;border-radius:10px;padding:9px;font:inherit;font-size:14px;min-height:56px;background:#fffdf8}
+label{font-size:13px;color:#7a7064;display:block;margin:12px 0 5px}
+select{font:inherit;padding:6px 10px;border-radius:999px;border:1px solid #d8cdb4;background:#fff}
+.note-box{background:#fbf6ea;border:1px solid #eee3cd;border-radius:10px;padding:9px 12px;font-size:13px;color:#6b5f4c;margin-top:10px;line-height:1.6}
+.dl a{display:inline-block;margin:4px 6px 0 0;color:#2f6b4f}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<main>
-<h1>审核台测速测试</h1>
-<p class="sub">点任意一张播放短视频（带声音）。页面会显示打开耗时和每条点击到开始播放的耗时，测完把数字发回来就行。</p>
-<div class="stats">
-页面打开到可交互：<b id="pageMs">测算中…</b><br>
-最近一条点击到播放：<b id="playMs">还没点</b>
+<header>
+<h1>审核工作台</h1>
+<p id="summary">加载中…</p>
+<p>意见和状态只存在这台设备的浏览器里，审完点「导出结论」贴回聊天。</p>
+<div class="bar">
+<button class="primary" id="exportBtn">导出结论</button>
+<button id="archBtn">看已归档</button>
 </div>
-<div id="playerWrap">
-<video id="player" controls loop playsinline preload="none"></video>
-<div id="nowPlaying"><span id="nowTitle"></span><span id="nowMs"></span></div>
-</div>
-<div class="grid" id="grid"></div>
-</main>
+</header>
+<main id="list"></main>
 <script>
-var t0=performance.now();
-var sizes=["70KB","68KB","73KB","67KB","68KB","56KB","66KB"];
-var grid=document.getElementById('grid'),player=document.getElementById('player'),
-wrap=document.getElementById('playerWrap'),clickAt=0,current=0;
-for(var i=1;i<=7;i++){(function(n){
-  var b=document.createElement('button');b.className='card';b.id='card'+n;
-  b.innerHTML='<img loading="lazy" src="media/p'+n+'.jpg" alt="短视频 '+n+'">'+
-    '<span class="meta"><span>短视频 '+n+' <span class="ms">'+sizes[n-1]+'</span></span><span class="play">▶</span></span>';
-  b.onclick=function(){play(n)};grid.appendChild(b);
-})(i);}
-function play(n){
-  current=n;clickAt=performance.now();
-  document.querySelectorAll('.card').forEach(function(c){c.classList.remove('active')});
-  document.getElementById('card'+n).classList.add('active');
-  wrap.classList.add('open');
-  document.getElementById('nowTitle').textContent='正在播放：短视频 '+n+' / 7';
-  document.getElementById('nowMs').textContent='加载中…';
-  player.poster='media/p'+n+'.jpg';
-  player.src='media/v'+n+'.mp4';
-  player.load();
-  var p=player.play();if(p&&p.catch)p.catch(function(){});
-  wrap.scrollIntoView({behavior:'smooth',block:'center'});
+const LS="review-platform-v1";
+let items=[],state=JSON.parse(localStorage.getItem(LS)||"{}");
+state.items=state.items||{};
+let showArchived=false;
+const $=s=>document.querySelector(s);
+function save(){localStorage.setItem(LS,JSON.stringify(state))}
+function st(it){
+if(!state.items[it.key]){
+const pn={};
+(it.seedPageNotes||[]).forEach(n=>pn[it.currentVersion+":"+n.page]=n.text);
+state.items[it.key]={status:it.seedStatus||"pending",note:it.seedNote||"",
+archived:false,pageNotes:pn,viewVersion:it.currentVersion};
 }
-player.addEventListener('playing',function(){
-  if(!clickAt)return;
-  var ms=Math.round(performance.now()-clickAt);
-  document.getElementById('playMs').textContent='短视频 '+current+'：'+ms+' 毫秒';
-  document.getElementById('nowMs').textContent='点击到播放 '+ms+' 毫秒';
-  clickAt=0;
+return state.items[it.key];
+}
+function ver(it){const s=st(it);return it.versions.find(v=>v.version===s.viewVersion)||it.versions[it.versions.length-1]}
+function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function statusText(s){return s==="pass"?"通过":s==="fix"?"要改":"待审核"}
+async function copyText(t){
+try{await navigator.clipboard.writeText(t);alert("已复制")}
+catch(e){prompt("复制下面内容",t)}
+}
+function render(){
+const list=$("#list");list.innerHTML="";
+let pending=0,pass=0,fix=0;
+items.forEach(it=>{const s=st(it);if(s.archived)return;
+if(s.status==="pass")pass++;else if(s.status==="fix")fix++;else pending++;});
+$("#summary").textContent=`待审核 ${pending} 篇 · 通过 ${pass} 篇 · 要改 ${fix} 篇`;
+items.forEach(it=>{
+const s=st(it);
+if(s.archived!==showArchived)return;
+const v=ver(it);
+const el=document.createElement("section");el.className="item";el.id="it-"+it.key;
+el.innerHTML=`<div class="row">
+<img loading="lazy" src="${it.pages[0].thumb}" alt="">
+<div class="t"><b>${esc(v.title)}</b>
+<span>${esc(it.group)} · ${it.pages.length}${it.kind==="album"?"页":it.kind==="clips"?"条短视频":"支视频"} · v${v.version}${v.version!==it.currentVersion?"（查看旧版）":""}</span></div>
+<span class="badge ${s.status}">${statusText(s.status)}</span></div>
+<div class="body"></div>`;
+el.querySelector(".row").onclick=()=>{
+const open=el.classList.toggle("open");
+if(open&&!el.dataset.built){buildBody(it,el.querySelector(".body"));el.dataset.built=1}
+if(!open)stopVideos(el);
+};
+list.appendChild(el);
 });
-player.addEventListener('click',function(){
-  if(player.paused)player.play();else player.pause();
+if(!list.children.length)list.innerHTML="<p>这里没有条目。</p>";
+}
+function stopVideos(scope){scope.querySelectorAll("video").forEach(v=>v.pause())}
+function buildBody(it,body){
+const s=st(it),v=ver(it);
+let cur=0;
+body.innerHTML=`
+<div class="grid"></div>
+<div class="detail">
+<div>
+<div class="viewer"></div>
+<div class="nav"><button data-a="prev">上一页</button>
+<span class="pg"></span><button data-a="next">下一页</button></div>
+<label>这一页的意见</label>
+<textarea class="pnote" placeholder="比如：第4页标题太直白"></textarea>
+</div>
+<div class="copy">
+<label>版本</label>
+<select class="vsel">${it.versions.map(x=>`<option value="${x.version}" ${x.version===v.version?"selected":""}>v${x.version}${x.version===it.currentVersion?"（当前版）":""}</option>`).join("")}</select>
+<div class="note-box vnote"></div>
+<h3></h3><div class="body-text"></div><div class="topics"></div>
+<div class="bar"><button data-a="copy">复制文案</button></div>
+<label>整篇意见</label>
+<textarea class="wnote" placeholder="整篇要改什么写这里"></textarea>
+<div class="bar">
+<button data-a="pass" class="${s.status==="pass"?"on":""}">通过</button>
+<button data-a="fix" class="warn ${s.status==="fix"?"on":""}">要改</button>
+<button data-a="pending" class="${s.status==="pending"?"on":""}">待审核</button>
+</div>
+<div class="dl"></div>
+<div class="bar"><button data-a="archive">${s.archived?"恢复到队列":"归档"}</button></div>
+</div>
+</div>`;
+const grid=body.querySelector(".grid"),viewer=body.querySelector(".viewer");
+function pageSrc(p){
+if(it.kind==="longvideo"){const vv=ver(it);return{src:vv.mediaSrc,thumb:vv.posterSrc}}
+return p;
+}
+function drawGrid(){
+grid.innerHTML="";
+it.pages.forEach((p,i)=>{
+const src=pageSrc(p);
+const c=document.createElement("div");c.className="cell";
+const has=s.pageNotes[ver(it).version+":"+(i+1)];
+c.innerHTML=`<img loading="lazy" src="${src.thumb}" alt="">
+<span class="n">${i+1}</span>${p.type==="video"?'<span class="play">▶</span>':""}
+${has?'<span class="has">有意见</span>':""}`;
+c.onclick=()=>{cur=i;drawViewer()};
+grid.appendChild(c);
 });
-requestAnimationFrame(function(){
-  document.getElementById('pageMs').textContent=Math.round(performance.now()-t0)+' 毫秒（脚本启动起算）';
+}
+function drawViewer(){
+stopVideos(body);
+const p=it.pages[cur],src=pageSrc(p);
+body.querySelector(".pg").textContent=`第 ${cur+1} / ${it.pages.length} 页`;
+const pn=body.querySelector(".pnote");
+pn.value=s.pageNotes[ver(it).version+":"+(cur+1)]||"";
+if(p.type==="image"){
+viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">`;
+}else{
+viewer.innerHTML=`<video preload="none" poster="${src.thumb}" src="${src.src}" playsinline ${it.kind==="clips"?"loop":""}></video>
+<button class="bigplay" aria-label="播放">▶</button>
+<div class="vbar"><span class="cur">0:00</span><input type="range" min="0" max="100" value="0"><span class="dur"></span></div>`;
+const vid=viewer.querySelector("video"),big=viewer.querySelector(".bigplay"),
+range=viewer.querySelector("input"),curEl=viewer.querySelector(".cur"),
+durEl=viewer.querySelector(".dur");
+const fmt=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"";
+vid.onloadedmetadata=()=>durEl.textContent=fmt(vid.duration);
+vid.ontimeupdate=()=>{curEl.textContent=fmt(vid.currentTime);
+if(vid.duration)range.value=vid.currentTime/vid.duration*100};
+range.oninput=()=>{if(vid.duration)vid.currentTime=range.value/100*vid.duration};
+const toggle=()=>{if(vid.paused){vid.play();big.style.display="none"}
+else{vid.pause();big.style.display="flex"}};
+big.onclick=toggle;vid.onclick=toggle;
+vid.onpause=()=>big.style.display="flex";
+vid.onplay=()=>big.style.display="none";
+}
+}
+function drawCopy(){
+const vv=ver(it);
+body.querySelector(".copy h3").textContent=vv.title;
+body.querySelector(".body-text").textContent=vv.body;
+body.querySelector(".topics").textContent=vv.topics;
+body.querySelector(".vnote").innerHTML=
+`<b>v${vv.version} 变更：</b>${esc(vv.changeNote)}`+
+(vv.mediaNote?`<br>${esc(vv.mediaNote)}`:"")+
+(vv.version!==it.currentVersion?`<br>正在看旧版，导出结论会注明。`:"");
+const dl=body.querySelector(".dl");
+if(s.status==="pass"){
+const links=it.pages.map((p,i)=>{
+const src=pageSrc(p);
+return `<a href="${src.src}" download>下载第${i+1}${p.type==="video"?"条":"页"}</a>`;
+}).join("");
+dl.innerHTML=`<label>已通过，先保存再归档</label>${links}
+<div class="bar"><button data-a="record">导出文案与审核记录</button></div>`;
+dl.querySelector("[data-a=record]").onclick=()=>{
+const txt=recordText(it);
+const a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));
+a.download=it.key+"-审核记录.txt";a.click();
+};
+}else dl.innerHTML="";
+}
+body.querySelector(".pnote").oninput=e=>{
+const k=ver(it).version+":"+(cur+1);
+if(e.target.value)s.pageNotes[k]=e.target.value;else delete s.pageNotes[k];
+save();drawGrid();
+};
+const wn=body.querySelector(".wnote");wn.value=s.note||"";
+wn.oninput=e=>{s.note=e.target.value;save()};
+body.querySelector(".vsel").onchange=e=>{
+s.viewVersion=+e.target.value;save();cur=0;drawGrid();drawViewer();drawCopy();renderHead(it);
+};
+body.querySelector("[data-a=prev]").onclick=()=>{cur=(cur-1+it.pages.length)%it.pages.length;drawViewer()};
+body.querySelector("[data-a=next]").onclick=()=>{cur=(cur+1)%it.pages.length;drawViewer()};
+body.querySelector("[data-a=copy]").onclick=()=>{
+const vv=ver(it);copyText(vv.title+"\n\n"+vv.body+"\n\n"+vv.topics)};
+["pass","fix","pending"].forEach(k=>{
+body.querySelector(`[data-a=${k}]`).onclick=()=>{
+s.status=k;save();drawCopy();renderHead(it);
+body.querySelectorAll("[data-a=pass],[data-a=fix],[data-a=pending]")
+.forEach(b=>b.classList.toggle("on",b.dataset.a===k));
+};
 });
+body.querySelector("[data-a=archive]").onclick=()=>{
+s.archived=!s.archived;save();render();
+};
+drawGrid();drawViewer();drawCopy();
+}
+function renderHead(it){
+const el=document.getElementById("it-"+it.key);if(!el)return;
+const s=st(it),v=ver(it);
+el.querySelector(".row b").textContent=v.title;
+const b=el.querySelector(".badge");
+b.className="badge "+s.status;b.textContent=statusText(s.status);
+let p=0,pa=0,f=0;
+items.forEach(x=>{const sx=st(x);if(sx.archived)return;
+if(sx.status==="pass")pa++;else if(sx.status==="fix")f++;else p++;});
+$("#summary").textContent=`待审核 ${p} 篇 · 通过 ${pa} 篇 · 要改 ${f} 篇`;
+}
+function recordText(it){
+const s=st(it),v=ver(it);
+let t=`《${v.title}》v${v.version}（${statusText(s.status)}）\n\n${v.body}\n\n${v.topics}\n`;
+if(s.note)t+=`\n整篇意见：${s.note}\n`;
+Object.keys(s.pageNotes).sort().forEach(k=>{
+const[verNo,page]=k.split(":");
+t+=`第${page}页意见（v${verNo}）：${s.pageNotes[k]}\n`;
+});
+return t;
+}
+$("#exportBtn").onclick=()=>{
+let p=0,pa=0,f=0;const lines=[];
+items.forEach(it=>{
+const s=st(it);if(s.archived)return;
+if(s.status==="pass")pa++;else if(s.status==="fix")f++;else p++;
+const v=ver(it);
+lines.push(`\n《${v.title}》v${v.version}`+
+(v.version!==it.currentVersion?"（看的是旧版）":""));
+if(s.note)lines.push("整篇意见："+s.note);
+Object.keys(s.pageNotes).sort().forEach(k=>{
+const[verNo,page]=k.split(":");
+lines.push(`第${page}页意见（v${verNo}）：${s.pageNotes[k]}`);
+});
+});
+copyText(`审核结论：通过 ${pa} 篇，要改 ${f} 篇，待审核 ${p} 篇\n`+lines.join("\n"));
+};
+$("#archBtn").onclick=e=>{
+showArchived=!showArchived;
+e.target.textContent=showArchived?"看审核队列":"看已归档";
+render();
+};
+fetch("manifest.json").then(r=>r.json()).then(d=>{items=d.items;render()})
+.catch(e=>{$("#summary").textContent="加载失败："+e});
 </script>
 </body>
 </html>
