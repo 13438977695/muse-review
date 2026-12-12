@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>审核台测速测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ec;color:#2b2622}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;margin:8px 0 6px}.sub{color:#7a7064;font-size:14px;line-height:1.6}
+.stats{background:#fff;border:1px solid #e4dbcb;border-radius:14px;padding:12px 16px;margin:16px 0;font-size:15px;line-height:1.9}
+.stats b{color:#17784a}
+#playerWrap{display:none;background:#111;border-radius:16px;overflow:hidden;margin:16px 0}
+#playerWrap.open{display:block}
+video{display:block;width:100%;max-height:72vh;background:#000}
+#nowPlaying{padding:10px 14px;color:#eee;font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{background:#fff;border:1px solid #e4dbcb;border-radius:14px;overflow:hidden;cursor:pointer;padding:0;text-align:left;font:inherit}
+.card img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.card .meta{padding:9px 11px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.play{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#17784a;color:#fff;align-items:center;justify-content:center;font-size:12px}
+.card.active{outline:3px solid #17784a}
+.ms{color:#7a7064;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>审核台测速测试</h1>
+<p class="sub">点任意一张播放短视频（带声音）。页面会显示打开耗时和每条点击到开始播放的耗时，测完把数字发回来就行。</p>
+<div class="stats">
+页面打开到可交互：<b id="pageMs">测算中…</b><br>
+最近一条点击到播放：<b id="playMs">还没点</b>
+</div>
+<div id="playerWrap">
+<video id="player" controls loop playsinline preload="none"></video>
+<div id="nowPlaying"><span id="nowTitle"></span><span id="nowMs"></span></div>
+</div>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+var t0=performance.now();
+var sizes=["70KB","68KB","73KB","67KB","68KB","56KB","66KB"];
+var grid=document.getElementById('grid'),player=document.getElementById('player'),
+wrap=document.getElementById('playerWrap'),clickAt=0,current=0;
+for(var i=1;i<=7;i++){(function(n){
+  var b=document.createElement('button');b.className='card';b.id='card'+n;
+  b.innerHTML='<img loading="lazy" src="media/p'+n+'.jpg" alt="短视频 '+n+'">'+
+    '<span class="meta"><span>短视频 '+n+' <span class="ms">'+sizes[n-1]+'</span></span><span class="play">▶</span></span>';
+  b.onclick=function(){play(n)};grid.appendChild(b);
+})(i);}
+function play(n){
+  current=n;clickAt=performance.now();
+  document.querySelectorAll('.card').forEach(function(c){c.classList.remove('active')});
+  document.getElementById('card'+n).classList.add('active');
+  wrap.classList.add('open');
+  document.getElementById('nowTitle').textContent='正在播放：短视频 '+n+' / 7';
+  document.getElementById('nowMs').textContent='加载中…';
+  player.poster='media/p'+n+'.jpg';
+  player.src='media/v'+n+'.mp4';
+  player.load();
+  var p=player.play();if(p&&p.catch)p.catch(function(){});
+  wrap.scrollIntoView({behavior:'smooth',block:'center'});
+}
+player.addEventListener('playing',function(){
+  if(!clickAt)return;
+  var ms=Math.round(performance.now()-clickAt);
+  document.getElementById('playMs').textContent='短视频 '+current+'：'+ms+' 毫秒';
+  document.getElementById('nowMs').textContent='点击到播放 '+ms+' 毫秒';
+  clickAt=0;
+});
+player.addEventListener('click',function(){
+  if(player.paused)player.play();else player.pause();
+});
+requestAnimationFrame(function(){
+  document.getElementById('pageMs').textContent=Math.round(performance.now()-t0)+' 毫秒（脚本启动起算）';
+});
+</script>
+</body>
+</html>
