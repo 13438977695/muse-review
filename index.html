@@ -122,9 +122,18 @@ button[data-a="unreject"]{color:var(--green-deep);border-color:#b9d4c1;backgroun
 .vbar{display:flex;align-items:center;gap:10px;background:#1a1712;color:#d8cfbc;
   padding:8px 13px;font-size:12px;font-variant-numeric:tabular-nums}
 .vbar input{flex:1;accent-color:#5da982;height:22px;cursor:pointer}
-.nav{display:flex;gap:9px;align-items:center;margin:13px 0 2px}
-.nav .pg{flex:1;text-align:center;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.nav button{padding:7px 16px}
+.stage{position:relative}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;
+  width:42px;height:64px;min-height:0;padding:0;border-radius:14px;
+  border:1px solid rgba(255,253,247,.28);background:rgba(33,29,23,.38);color:#fffdf7;
+  font-size:30px;line-height:1;opacity:.55;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  transition:opacity .15s ease,background .15s ease}
+.arrow:hover{opacity:1;background:rgba(33,29,23,.62);transform:translateY(-50%);box-shadow:none;border-color:rgba(255,253,247,.45)}
+.arrow.prev{left:10px}.arrow.next{right:10px}
+.arrow[hidden]{display:none}
+.pgchip{position:absolute;top:10px;right:10px;z-index:5;background:rgba(33,29,23,.55);color:#fffdf7;
+  font-size:12px;font-weight:600;line-height:1;padding:5px 10px;border-radius:999px;
+  font-variant-numeric:tabular-nums;backdrop-filter:blur(3px);pointer-events:none}
 
 /* ---------- copy & forms ---------- */
 .copy{min-width:0}
@@ -150,25 +159,32 @@ select{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;min-heig
   transition:background .15s ease}
 .dl a:hover{background:var(--green-tint)}
 
-/* status buttons */
-button[data-a="pass"],button[data-a="fix"],button[data-a="pending"]{font-weight:600;padding:9px 24px}
+/* status buttons + notes layout */
+.verrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.verrow label{margin:0}
+.status-chip{margin-left:auto;font-size:12.5px;font-weight:600;letter-spacing:.04em;
+  padding:5px 13px;border-radius:999px;background:var(--amber-tint);color:var(--amber);
+  border:1px solid #e7d6ab;white-space:nowrap}
+.status-chip.pass{background:var(--green-tint);color:var(--green-deep);border-color:#c4dccb}
+.status-chip.fix{background:var(--red-tint);color:#96402c;border-color:#ecc9bc}
+.notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.notes-grid label{margin:0 0 7px}
+.notes-grid textarea{min-height:86px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.actions button{font-weight:600;padding:10px 6px;white-space:nowrap}
 button[data-a="pass"]{color:var(--green-deep);border-color:#b9d4c1;background:#f2f7f1}
 button[data-a="fix"]{color:#96402c;border-color:#e4bda9;background:#fdf3ef}
-button[data-a="pending"]{color:#6f6350;border-color:#d9cdae;background:#fbf7ec}
 button[data-a="pass"].on{background:var(--green);border-color:var(--green-deep);color:#fff;
   box-shadow:0 10px 20px -12px rgba(34,81,59,.85)}
-button[data-a="fix"].on,button.warn.on{background:var(--red);border-color:#96402c;color:#fff;
+button[data-a="fix"].on{background:var(--red);border-color:#96402c;color:#fff;
   box-shadow:0 10px 20px -12px rgba(150,64,44,.85)}
-button[data-a="pending"].on{background:#6f6350;border-color:#5b5142;color:#fff;
-  box-shadow:0 10px 20px -12px rgba(91,81,66,.8)}
 button[data-a="archive"]{color:var(--muted);border-style:dashed}
 .hidden{display:none}
 
 /* ---------- responsive ---------- */
 @media(max-width:820px){
   .detail{grid-template-columns:1fr;gap:20px}
-  .viewer{max-width:520px;margin:0 auto;width:100%}
-  .nav{max-width:520px;margin-left:auto;margin-right:auto}
+  .stage{max-width:520px;margin:0 auto;width:100%}
 }
 @media(max-width:560px){
   .header-in{padding:13px 15px 11px;gap:12px}
@@ -188,7 +204,9 @@ button[data-a="archive"]{color:var(--muted);border-style:dashed}
   .chev{padding:5px 10px;font-size:12.5px}
   .body{padding:14px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
-  button[data-a="pass"],button[data-a="fix"],button[data-a="pending"]{flex:1;padding:10px 8px}
+  .notes-grid{grid-template-columns:1fr;gap:12px}
+  .actions{grid-template-columns:1fr 1fr}
+  .arrow{width:38px;height:56px;font-size:26px}
 }
 </style>
 </head>
@@ -262,11 +280,11 @@ return out;
 }
 function ver(it){const s=st(it);return it.versions.find(v=>v.version===s.viewVersion)||it.versions[it.versions.length-1]}
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function statusText(s){return s==="pass"?"通过":s==="fix"?"要改":"待审核"}
+function statusText(s){return s==="pass"?"通过":s==="fix"?"打回修改":"待审核"}
 function summaryHTML(p,pa,f,rj){
 return `<span class="pill pending"><span class="dot"></span>待审核 <b>${p}</b> 篇</span>`+
 `<span class="pill pass"><span class="dot"></span>通过 <b>${pa}</b> 篇</span>`+
-`<span class="pill fix"><span class="dot"></span>要改 <b>${f}</b> 篇</span>`+
+`<span class="pill fix"><span class="dot"></span>打回修改 <b>${f}</b> 篇</span>`+
 `<span class="pill rejected"><span class="dot"></span>已否定 <b>${rj||0}</b> 篇</span>`;
 }
 function counts(){
@@ -317,28 +335,32 @@ let cur=0;
 body.innerHTML=`
 <div class="grid"></div>
 <div class="detail">
-<div>
+<div class="stage">
 <div class="viewer"></div>
-<div class="nav"><button data-a="prev">上一页</button>
-<span class="pg"></span><button data-a="next">下一页</button></div>
-<label>这一页的意见</label>
-<textarea class="pnote" placeholder="比如：第4页标题太直白"></textarea>
+<button class="arrow prev" data-a="prev" aria-label="上一页" ${it.pages.length<2?"hidden":""}>‹</button>
+<button class="arrow next" data-a="next" aria-label="下一页" ${it.pages.length<2?"hidden":""}>›</button>
+<span class="pgchip"></span>
 </div>
 <div class="copy">
-<label>版本</label>
+<div class="verrow"><label>版本</label>
 <select class="vsel">${it.versions.map(x=>`<option value="${x.version}" ${x.version===v.version?"selected":""}>v${x.version}${x.version===it.currentVersion?"（当前版）":""}</option>`).join("")}</select>
+<span class="status-chip ${s.status}">状态：${s.rejected?"已否定":statusText(s.status)}</span></div>
 <div class="note-box vnote"></div>
 <h3></h3><div class="body-text"></div><div class="topics"></div>
 <div class="bar"><button data-a="copy">复制文案</button></div>
-<label>整篇意见</label>
-<textarea class="wnote" placeholder="整篇要改什么写这里"></textarea>
-<div class="bar">
+<div class="notes-grid">
+<div><label>整篇意见</label>
+<textarea class="wnote" placeholder="整篇的问题写这里"></textarea></div>
+<div><label class="pnote-label">这一页的意见</label>
+<textarea class="pnote" placeholder="比如：这一页标题太直白"></textarea></div>
+</div>
+<div class="actions">
 <button data-a="pass" class="${s.status==="pass"?"on":""}">通过</button>
-<button data-a="fix" class="warn ${s.status==="fix"?"on":""}">要改</button>
-<button data-a="pending" class="${s.status==="pending"?"on":""}">待审核</button>
+<button data-a="fix" class="${s.status==="fix"?"on":""}">打回修改</button>
+<button data-a="archive">${s.archived?"恢复到队列":"归档"}</button>
+<button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否定该选题"}</button>
 </div>
 <div class="dl"></div>
-<div class="bar"><button data-a="archive">${s.archived?"恢复到队列":"归档"}</button><button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否定该选题"}</button></div>
 </div>
 </div>`;
 const grid=body.querySelector(".grid"),viewer=body.querySelector(".viewer");
@@ -363,11 +385,12 @@ function drawViewer(){
 stopVideos(body);
 grid.querySelectorAll(".cell").forEach((c,i)=>c.classList.toggle("sel",i===cur));
 const p=it.pages[cur],src=pageSrc(p);
-body.querySelector(".pg").textContent=`第 ${cur+1} / ${it.pages.length} 页`;
+body.querySelector(".pgchip").textContent=`${cur+1} / ${it.pages.length}`;
+body.querySelector(".pnote-label").textContent=`第 ${cur+1} 页意见`;
 const pn=body.querySelector(".pnote");
 const isCur=ver(it).version===it.currentVersion;
 pn.disabled=!isCur;
-pn.placeholder=isCur?"比如：第4页标题太直白":"旧版意见已清空，只在导出历史里保留";
+pn.placeholder=isCur?"比如：这一页标题太直白":"旧版意见已清空，只在导出历史里保留";
 pn.value=isCur?(curNotes(it).pageNotes[cur+1]||""):"";
 if(p.type==="image"){
 viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">`;
@@ -425,7 +448,7 @@ const wn=body.querySelector(".wnote");
 function drawWholeNote(){
 const isCur=ver(it).version===it.currentVersion;
 wn.disabled=!isCur;
-wn.placeholder=isCur?"整篇要改什么写这里":"旧版意见已清空，只在导出历史里保留";
+wn.placeholder=isCur?"整篇的问题写这里":"旧版意见已清空，只在导出历史里保留";
 wn.value=isCur?curNotes(it).note:"";
 }
 drawWholeNote();
@@ -437,11 +460,15 @@ body.querySelector("[data-a=prev]").onclick=()=>{cur=(cur-1+it.pages.length)%it.
 body.querySelector("[data-a=next]").onclick=()=>{cur=(cur+1)%it.pages.length;drawViewer()};
 body.querySelector("[data-a=copy]").onclick=()=>{
 const vv=ver(it);copyText(vv.title+"\n\n"+vv.body+"\n\n"+vv.topics)};
-["pass","fix","pending"].forEach(k=>{
+["pass","fix"].forEach(k=>{
 body.querySelector(`[data-a=${k}]`).onclick=()=>{
-s.status=k;save();drawCopy();renderHead(it);
-body.querySelectorAll("[data-a=pass],[data-a=fix],[data-a=pending]")
-.forEach(b=>b.classList.toggle("on",b.dataset.a===k));
+s.status=s.status===k?"pending":k; /* 再点一次已选的，回到待审核 */
+save();drawCopy();renderHead(it);
+body.querySelectorAll("[data-a=pass],[data-a=fix]")
+.forEach(b=>b.classList.toggle("on",b.dataset.a===s.status));
+const chip=body.querySelector(".status-chip");
+chip.className="status-chip "+s.status;
+chip.textContent="状态："+(s.rejected?"已否定":statusText(s.status));
 };
 });
 body.querySelector("[data-a=archive]").onclick=()=>{
@@ -488,7 +515,7 @@ out.push(`第${pg}页意见（v${it.currentVersion}）：${b.pageNotes[pg]}`);
 });
 historyLines(it).forEach(l=>out.push(l));
 });
-copyText(`审核结论：通过 ${pa} 篇，要改 ${f} 篇，待审核 ${p} 篇，已否定 ${rj} 篇\n`+lines.join("\n")+
+copyText(`审核结论：通过 ${pa} 篇，打回修改 ${f} 篇，待审核 ${p} 篇，已否定 ${rj} 篇\n`+lines.join("\n")+
 (rejLines.length?"\n\n已否定清单："+rejLines.join("\n"):""));
 };
 function setView(v){
