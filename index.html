@@ -214,14 +214,51 @@ state.items=state.items||{};
 let view="queue";
 const $=s=>document.querySelector(s);
 function save(){localStorage.setItem(LS,JSON.stringify(state))}
+function bucket(s,v){
+s.notes=s.notes||{};
+if(!s.notes[v])s.notes[v]={note:"",pageNotes:{}};
+return s.notes[v];
+}
 function st(it){
 if(!state.items[it.key]){
-const pn={};
-(it.seedPageNotes||[]).forEach(n=>pn[it.currentVersion+":"+n.page]=n.text);
-state.items[it.key]={status:it.seedStatus||"pending",note:it.seedNote||"",
-archived:false,rejected:false,pageNotes:pn,viewVersion:it.currentVersion};
+const b={note:it.seedNote||"",pageNotes:{}};
+(it.seedPageNotes||[]).forEach(n=>b.pageNotes[n.page]=n.text);
+state.items[it.key]={status:it.seedStatus||"pending",
+archived:false,rejected:false,viewVersion:it.currentVersion,
+seenVersion:it.currentVersion,notes:{[it.currentVersion]:b}};
 }
-return state.items[it.key];
+const s=state.items[it.key];
+if(!s.notes){ /* 旧结构迁移：整篇意见归到当时看的版本，逐页意见本就按版本存 */
+s.notes={};
+const legacyVer=s.viewVersion||it.currentVersion;
+if(s.note)bucket(s,legacyVer).note=s.note;
+Object.keys(s.pageNotes||{}).forEach(k=>{
+const i=k.indexOf(":");
+bucket(s,k.slice(0,i)).pageNotes[k.slice(i+1)]=s.pageNotes[k];
+});
+delete s.note;delete s.pageNotes;
+}
+if(s.seenVersion===undefined)s.seenVersion=s.viewVersion||it.currentVersion;
+if(it.currentVersion>s.seenVersion){ /* 条目更新了：新版意见从空白开始，旧版只留导出历史 */
+s.viewVersion=it.currentVersion;
+if(!s.rejected)s.status="pending";
+s.seenVersion=it.currentVersion;
+bucket(s,it.currentVersion);
+save();
+}
+return s;
+}
+function curNotes(it){return bucket(st(it),it.currentVersion)}
+function historyLines(it){
+const s=st(it),out=[];
+Object.keys(s.notes||{}).map(Number).sort((a,b)=>a-b).forEach(v=>{
+if(v===it.currentVersion)return;
+const b=s.notes[v];
+if(b.note)out.push(`历史整篇意见（v${v}，新版已清空）：${b.note}`);
+Object.keys(b.pageNotes||{}).sort((a,b)=>a-b).forEach(pg=>
+out.push(`历史第${pg}页意见（v${v}，新版已清空）：${b.pageNotes[pg]}`));
+});
+return out;
 }
 function ver(it){const s=st(it);return it.versions.find(v=>v.version===s.viewVersion)||it.versions[it.versions.length-1]}
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -314,7 +351,7 @@ grid.innerHTML="";
 it.pages.forEach((p,i)=>{
 const src=pageSrc(p);
 const c=document.createElement("div");c.className="cell"+(i===cur?" sel":"");
-const has=s.pageNotes[ver(it).version+":"+(i+1)];
+const has=ver(it).version===it.currentVersion&&curNotes(it).pageNotes[i+1];
 c.innerHTML=`<img loading="lazy" src="${src.thumb}" alt="">
 <span class="n">${i+1}</span>${p.type==="video"?'<span class="play">▶</span>':""}
 ${has?'<span class="has">有意见</span>':""}`;
@@ -328,7 +365,10 @@ grid.querySelectorAll(".cell").forEach((c,i)=>c.classList.toggle("sel",i===cur))
 const p=it.pages[cur],src=pageSrc(p);
 body.querySelector(".pg").textContent=`第 ${cur+1} / ${it.pages.length} 页`;
 const pn=body.querySelector(".pnote");
-pn.value=s.pageNotes[ver(it).version+":"+(cur+1)]||"";
+const isCur=ver(it).version===it.currentVersion;
+pn.disabled=!isCur;
+pn.placeholder=isCur?"比如：第4页标题太直白":"旧版意见已清空，只在导出历史里保留";
+pn.value=isCur?(curNotes(it).pageNotes[cur+1]||""):"";
 if(p.type==="image"){
 viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">`;
 }else{
@@ -358,7 +398,7 @@ body.querySelector(".topics").textContent=vv.topics;
 body.querySelector(".vnote").innerHTML=
 `<b>v${vv.version} 变更：</b>${esc(vv.changeNote)}`+
 (vv.mediaNote?`<br>${esc(vv.mediaNote)}`:"")+
-(vv.version!==it.currentVersion?`<br>正在看旧版，导出结论会注明。`:"");
+(vv.version!==it.currentVersion?`<br>正在看旧版，旧版意见已清空、只在导出历史里保留。`:"");
 const dl=body.querySelector(".dl");
 if(s.status==="pass"){
 const links=it.pages.map((p,i)=>{
@@ -376,14 +416,22 @@ a.download=it.key+"-审核记录.txt";a.click();
 }else dl.innerHTML="";
 }
 body.querySelector(".pnote").oninput=e=>{
-const k=ver(it).version+":"+(cur+1);
-if(e.target.value)s.pageNotes[k]=e.target.value;else delete s.pageNotes[k];
+if(ver(it).version!==it.currentVersion)return;
+const b=curNotes(it);
+if(e.target.value)b.pageNotes[cur+1]=e.target.value;else delete b.pageNotes[cur+1];
 save();drawGrid();
 };
-const wn=body.querySelector(".wnote");wn.value=s.note||"";
-wn.oninput=e=>{s.note=e.target.value;save()};
+const wn=body.querySelector(".wnote");
+function drawWholeNote(){
+const isCur=ver(it).version===it.currentVersion;
+wn.disabled=!isCur;
+wn.placeholder=isCur?"整篇要改什么写这里":"旧版意见已清空，只在导出历史里保留";
+wn.value=isCur?curNotes(it).note:"";
+}
+drawWholeNote();
+wn.oninput=e=>{if(ver(it).version===it.currentVersion){curNotes(it).note=e.target.value;save()}};
 body.querySelector(".vsel").onchange=e=>{
-s.viewVersion=+e.target.value;save();cur=0;drawGrid();drawViewer();drawCopy();renderHead(it);
+s.viewVersion=+e.target.value;save();cur=0;drawGrid();drawViewer();drawCopy();drawWholeNote();renderHead(it);
 };
 body.querySelector("[data-a=prev]").onclick=()=>{cur=(cur-1+it.pages.length)%it.pages.length;drawViewer()};
 body.querySelector("[data-a=next]").onclick=()=>{cur=(cur+1)%it.pages.length;drawViewer()};
@@ -418,11 +466,12 @@ $("#summary").innerHTML=summaryHTML(...counts());
 function recordText(it){
 const s=st(it),v=ver(it);
 let t=`《${v.title}》v${v.version}（${statusText(s.status)}）\n\n${v.body}\n\n${v.topics}\n`;
-if(s.note)t+=`\n整篇意见：${s.note}\n`;
-Object.keys(s.pageNotes).sort().forEach(k=>{
-const[verNo,page]=k.split(":");
-t+=`第${page}页意见（v${verNo}）：${s.pageNotes[k]}\n`;
+const b=curNotes(it);
+if(b.note)t+=`\n整篇意见：${b.note}\n`;
+Object.keys(b.pageNotes).sort((a,b2)=>a-b2).forEach(pg=>{
+t+=`第${pg}页意见（v${it.currentVersion}）：${b.pageNotes[pg]}\n`;
 });
+historyLines(it).forEach(l=>t+=l+"\n");
 return t;
 }
 $("#exportBtn").onclick=()=>{
@@ -432,11 +481,12 @@ const s=st(it);if(s.archived&&!s.rejected)return;
 const v=ver(it);const out=s.rejected?rejLines:lines;
 out.push(`\n《${v.title}》v${v.version}`+
 (v.version!==it.currentVersion?"（看的是旧版）":""));
-if(s.note)out.push("整篇意见："+s.note);
-Object.keys(s.pageNotes).sort().forEach(k=>{
-const[verNo,page]=k.split(":");
-out.push(`第${page}页意见（v${verNo}）：${s.pageNotes[k]}`);
+const b=curNotes(it);
+if(b.note)out.push("整篇意见："+b.note);
+Object.keys(b.pageNotes).sort((a,b2)=>a-b2).forEach(pg=>{
+out.push(`第${pg}页意见（v${it.currentVersion}）：${b.pageNotes[pg]}`);
 });
+historyLines(it).forEach(l=>out.push(l));
 });
 copyText(`审核结论：通过 ${pa} 篇，要改 ${f} 篇，待审核 ${p} 篇，已否定 ${rj} 篇\n`+lines.join("\n")+
 (rejLines.length?"\n\n已否定清单："+rejLines.join("\n"):""));
