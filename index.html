@@ -425,7 +425,7 @@ showArchived=!showArchived;
 e.target.textContent=showArchived?"看审核队列":"看已归档";
 render();
 };
-fetch("manifest.json").then(r=>r.json()).then(d=>{items=d.items;render()})
+fetch("manifest.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(d=>{items=d.items;render()})
 .catch(e=>{$("#summary").innerHTML='<span class="loading">加载失败：'+esc(e)+"</span>"});
 </script>
 </body>
