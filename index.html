@@ -280,11 +280,11 @@ return out;
 }
 function ver(it){const s=st(it);return it.versions.find(v=>v.version===s.viewVersion)||it.versions[it.versions.length-1]}
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function statusText(s){return s==="pass"?"通过":s==="fix"?"打回修改":"待审核"}
+function statusText(s){return s==="pass"?"通过":s==="fix"?"修改":"待审核"}
 function summaryHTML(p,pa,f,rj){
 return `<span class="pill pending"><span class="dot"></span>待审核 <b>${p}</b> 篇</span>`+
 `<span class="pill pass"><span class="dot"></span>通过 <b>${pa}</b> 篇</span>`+
-`<span class="pill fix"><span class="dot"></span>打回修改 <b>${f}</b> 篇</span>`+
+`<span class="pill fix"><span class="dot"></span>修改 <b>${f}</b> 篇</span>`+
 `<span class="pill rejected"><span class="dot"></span>已否定 <b>${rj||0}</b> 篇</span>`;
 }
 function counts(){
@@ -356,7 +356,7 @@ body.innerHTML=`
 </div>
 <div class="actions">
 <button data-a="pass" class="${s.status==="pass"?"on":""}">通过</button>
-<button data-a="fix" class="${s.status==="fix"?"on":""}">打回修改</button>
+<button data-a="fix" class="${s.status==="fix"?"on":""}">修改</button>
 <button data-a="archive">${s.archived?"恢复到队列":"归档"}</button>
 <button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否定该选题"}</button>
 </div>
@@ -515,7 +515,7 @@ out.push(`第${pg}页意见（v${it.currentVersion}）：${b.pageNotes[pg]}`);
 });
 historyLines(it).forEach(l=>out.push(l));
 });
-copyText(`审核结论：通过 ${pa} 篇，打回修改 ${f} 篇，待审核 ${p} 篇，已否定 ${rj} 篇\n`+lines.join("\n")+
+copyText(`审核结论：通过 ${pa} 篇，修改 ${f} 篇，待审核 ${p} 篇，已否定 ${rj} 篇\n`+lines.join("\n")+
 (rejLines.length?"\n\n已否定清单："+rejLines.join("\n"):""));
 };
 function setView(v){
