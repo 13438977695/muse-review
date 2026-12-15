@@ -217,7 +217,7 @@ button[data-a="archive"]{color:var(--muted);border-style:dashed}
 <div><h1>审核工作台</h1>
 <p class="sub">意见和状态只存在这台设备的浏览器里，审完点「导出结论」贴回聊天。</p></div></div>
 <div class="header-actions">
-<button id="rejBtn">看已否定</button>
+<button id="rejBtn">看已否决</button>
 <button id="archBtn">看已归档</button>
 <button class="primary" id="exportBtn">导出结论</button>
 </div>
@@ -285,7 +285,7 @@ function summaryHTML(p,pa,f,rj){
 return `<span class="pill pending"><span class="dot"></span>待审核 <b>${p}</b> 篇</span>`+
 `<span class="pill pass"><span class="dot"></span>通过 <b>${pa}</b> 篇</span>`+
 `<span class="pill fix"><span class="dot"></span>修改 <b>${f}</b> 篇</span>`+
-`<span class="pill rejected"><span class="dot"></span>已否定 <b>${rj||0}</b> 篇</span>`;
+`<span class="pill rejected"><span class="dot"></span>已否决 <b>${rj||0}</b> 篇</span>`;
 }
 function counts(){
 let p=0,pa=0,f=0,rj=0;
@@ -311,12 +311,12 @@ el.innerHTML=`<div class="row">
 <img loading="lazy" src="${it.pages[0].thumb}" alt="">
 <div class="t"><b>${esc(v.title)}</b>
 <span>${esc(it.group)} · ${it.pages.length}${it.kind==="album"?"页":it.kind==="clips"?"条短视频":"支视频"} · v${v.version}${v.version!==it.currentVersion?"（查看旧版）":""}</span></div>
-<span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否定":statusText(s.status)}</span><button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否定该选题"}</button><span class="chev">展开 ▾</span></div>
+<span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span><button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="chev">展开 ▾</span></div>
 <div class="body"></div>`;
 el.querySelector(".rej").onclick=e=>{
 e.stopPropagation();
 if(s.rejected){s.rejected=false;save();render()}
-else if(confirm("否定这个选题？它会从待审队列消失，可在「看已否定」里恢复。")){s.rejected=true;save();render()}
+else if(confirm("否定这个选题？它会从待审队列消失，可在「看已否决」里恢复。")){s.rejected=true;save();render()}
 };
 el.querySelector(".row").onclick=()=>{
 const open=el.classList.toggle("open");
@@ -344,7 +344,7 @@ body.innerHTML=`
 <div class="copy">
 <div class="verrow"><label>版本</label>
 <select class="vsel">${it.versions.map(x=>`<option value="${x.version}" ${x.version===v.version?"selected":""}>v${x.version}${x.version===it.currentVersion?"（当前版）":""}</option>`).join("")}</select>
-<span class="status-chip ${s.status}">状态：${s.rejected?"已否定":statusText(s.status)}</span></div>
+<span class="status-chip ${s.status}">状态：${s.rejected?"已否决":statusText(s.status)}</span></div>
 <div class="note-box vnote"></div>
 <h3></h3><div class="body-text"></div><div class="topics"></div>
 <div class="bar"><button data-a="copy">复制文案</button></div>
@@ -358,7 +358,7 @@ body.innerHTML=`
 <button data-a="pass" class="${s.status==="pass"?"on":""}">通过</button>
 <button data-a="fix" class="${s.status==="fix"?"on":""}">修改</button>
 <button data-a="archive">${s.archived?"恢复到队列":"归档"}</button>
-<button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否定该选题"}</button>
+<button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否决"}</button>
 </div>
 <div class="dl"></div>
 </div>
@@ -468,7 +468,7 @@ body.querySelectorAll("[data-a=pass],[data-a=fix]")
 .forEach(b=>b.classList.toggle("on",b.dataset.a===s.status));
 const chip=body.querySelector(".status-chip");
 chip.className="status-chip "+s.status;
-chip.textContent="状态："+(s.rejected?"已否定":statusText(s.status));
+chip.textContent="状态："+(s.rejected?"已否决":statusText(s.status));
 };
 });
 body.querySelector("[data-a=archive]").onclick=()=>{
@@ -477,7 +477,7 @@ s.archived=!s.archived;save();render();
 const rejBtnEl=body.querySelector("[data-a=reject],[data-a=unreject]");
 if(rejBtnEl)rejBtnEl.onclick=()=>{
 if(s.rejected){s.rejected=false;save();render()}
-else if(confirm("否定这个选题？它会从待审队列消失，可在「看已否定」里恢复。")){s.rejected=true;save();render()}
+else if(confirm("否定这个选题？它会从待审队列消失，可在「看已否决」里恢复。")){s.rejected=true;save();render()}
 };
 drawGrid();drawViewer();drawCopy();
 }
@@ -487,7 +487,7 @@ const s=st(it),v=ver(it);
 el.querySelector(".row b").textContent=v.title;
 const b=el.querySelector(".badge");
 b.className="badge "+(s.rejected?"rejected":s.status);
-b.textContent=s.rejected?"已否定":statusText(s.status);
+b.textContent=s.rejected?"已否决":statusText(s.status);
 $("#summary").innerHTML=summaryHTML(...counts());
 }
 function recordText(it){
@@ -515,13 +515,13 @@ out.push(`第${pg}页意见（v${it.currentVersion}）：${b.pageNotes[pg]}`);
 });
 historyLines(it).forEach(l=>out.push(l));
 });
-copyText(`审核结论：通过 ${pa} 篇，修改 ${f} 篇，待审核 ${p} 篇，已否定 ${rj} 篇\n`+lines.join("\n")+
-(rejLines.length?"\n\n已否定清单："+rejLines.join("\n"):""));
+copyText(`审核结论：通过 ${pa} 篇，修改 ${f} 篇，待审核 ${p} 篇，已否决 ${rj} 篇\n`+lines.join("\n")+
+(rejLines.length?"\n\n已否决清单："+rejLines.join("\n"):""));
 };
 function setView(v){
 view=view===v?"queue":v;
 $("#archBtn").textContent=view==="archived"?"看审核队列":"看已归档";
-$("#rejBtn").textContent=view==="rejected"?"看审核队列":"看已否定";
+$("#rejBtn").textContent=view==="rejected"?"看审核队列":"看已否决";
 render();
 }
 $("#archBtn").onclick=()=>setView("archived");
