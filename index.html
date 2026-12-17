@@ -170,7 +170,7 @@ select{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;min-heig
 .notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
 .notes-grid label{margin:0 0 7px}
 .notes-grid textarea{min-height:86px}
-.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
 .actions button{font-weight:600;padding:10px 6px;white-space:nowrap}
 button[data-a="pass"]{color:var(--green-deep);border-color:#b9d4c1;background:#f2f7f1}
 button[data-a="fix"]{color:#96402c;border-color:#e4bda9;background:#fdf3ef}
@@ -178,7 +178,6 @@ button[data-a="pass"].on{background:var(--green);border-color:var(--green-deep);
   box-shadow:0 10px 20px -12px rgba(34,81,59,.85)}
 button[data-a="fix"].on{background:var(--red);border-color:#96402c;color:#fff;
   box-shadow:0 10px 20px -12px rgba(150,64,44,.85)}
-button[data-a="archive"]{color:var(--muted);border-style:dashed}
 .hidden{display:none}
 
 /* ---------- responsive ---------- */
@@ -205,7 +204,7 @@ button[data-a="archive"]{color:var(--muted);border-style:dashed}
   .body{padding:14px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
   .notes-grid{grid-template-columns:1fr;gap:12px}
-  .actions{grid-template-columns:1fr 1fr}
+  .actions{grid-template-columns:repeat(3,1fr)}
   .arrow{width:38px;height:56px;font-size:26px}
 }
 </style>
@@ -259,10 +258,14 @@ delete s.note;delete s.pageNotes;
 if(s.seenVersion===undefined)s.seenVersion=s.viewVersion||it.currentVersion;
 if(it.currentVersion>s.seenVersion){ /* 条目更新了：新版意见从空白开始，旧版只留导出历史 */
 s.viewVersion=it.currentVersion;
-if(!s.rejected)s.status="pending";
+if(!s.rejected){s.status="pending";s.archived=false} /* 新版回待审队列，不留在已归档 */
 s.seenVersion=it.currentVersion;
 bucket(s,it.currentVersion);
 save();
+}
+if(!s.rejected){ /* 通过即归档、已归档就是已通过：旧状态就地归一 */
+const wantArchived=s.status==="pass";
+if(s.archived!==wantArchived){s.archived=wantArchived;save()}
 }
 return s;
 }
@@ -283,7 +286,7 @@ function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt
 function statusText(s){return s==="pass"?"通过":s==="fix"?"修改":"待审核"}
 function summaryHTML(p,pa,f,rj){
 return `<span class="pill pending"><span class="dot"></span>待审核 <b>${p}</b> 篇</span>`+
-`<span class="pill pass"><span class="dot"></span>通过 <b>${pa}</b> 篇</span>`+
+`<span class="pill pass"><span class="dot"></span>已通过（归档） <b>${pa}</b> 篇</span>`+
 `<span class="pill fix"><span class="dot"></span>修改 <b>${f}</b> 篇</span>`+
 `<span class="pill rejected"><span class="dot"></span>已否决 <b>${rj||0}</b> 篇</span>`;
 }
@@ -291,7 +294,6 @@ function counts(){
 let p=0,pa=0,f=0,rj=0;
 items.forEach(it=>{const s=st(it);
 if(s.rejected){rj++;return}
-if(s.archived)return;
 if(s.status==="pass")pa++;else if(s.status==="fix")f++;else p++;});
 return[p,pa,f,rj];
 }
@@ -304,7 +306,7 @@ const list=$("#list");list.innerHTML="";
 $("#summary").innerHTML=summaryHTML(...counts());
 items.forEach(it=>{
 const s=st(it);
-if(view==="rejected"?!s.rejected:view==="archived"?!(s.archived&&!s.rejected):(s.archived||s.rejected))return;
+if(view==="rejected"?!s.rejected:view==="archived"?!(s.archived&&s.status==="pass"&&!s.rejected):(s.archived||s.rejected||s.status==="pass"))return;
 const v=ver(it);
 const el=document.createElement("section");el.className="item";el.id="it-"+it.key;
 el.innerHTML=`<div class="row">
@@ -316,7 +318,7 @@ el.innerHTML=`<div class="row">
 el.querySelector(".rej").onclick=e=>{
 e.stopPropagation();
 if(s.rejected){s.rejected=false;save();render()}
-else if(confirm("否定这个选题？它会从待审队列消失，可在「看已否决」里恢复。")){s.rejected=true;save();render()}
+else{s.rejected=true;save();render()} /* 否决不弹窗，直接否决；可在「看已否决」恢复 */
 };
 el.querySelector(".row").onclick=()=>{
 const open=el.classList.toggle("open");
@@ -355,9 +357,8 @@ body.innerHTML=`
 <textarea class="pnote" placeholder="比如：这一页标题太直白"></textarea></div>
 </div>
 <div class="actions">
-<button data-a="pass" class="${s.status==="pass"?"on":""}">通过</button>
+<button data-a="pass" class="${s.status==="pass"?"on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"?"取消通过":"通过（归档）"}</button>
 <button data-a="fix" class="${s.status==="fix"?"on":""}">修改</button>
-<button data-a="archive">${s.archived?"恢复到队列":"归档"}</button>
 <button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否决"}</button>
 </div>
 <div class="dl"></div>
@@ -428,7 +429,7 @@ const links=it.pages.map((p,i)=>{
 const src=pageSrc(p);
 return `<a href="${src.src}" download>下载第${i+1}${p.type==="video"?"条":"页"}</a>`;
 }).join("");
-dl.innerHTML=`<label>已通过，先保存再归档</label>${links}
+dl.innerHTML=`<label>已通过并归档，可下载保存</label>${links}
 <div class="bar"><button data-a="record">导出文案与审核记录</button></div>`;
 dl.querySelector("[data-a=record]").onclick=()=>{
 const txt=recordText(it);
@@ -462,22 +463,15 @@ body.querySelector("[data-a=copy]").onclick=()=>{
 const vv=ver(it);copyText(vv.title+"\n\n"+vv.body+"\n\n"+vv.topics)};
 ["pass","fix"].forEach(k=>{
 body.querySelector(`[data-a=${k}]`).onclick=()=>{
-s.status=s.status===k?"pending":k; /* 再点一次已选的，回到待审核 */
-save();drawCopy();renderHead(it);
-body.querySelectorAll("[data-a=pass],[data-a=fix]")
-.forEach(b=>b.classList.toggle("on",b.dataset.a===s.status));
-const chip=body.querySelector(".status-chip");
-chip.className="status-chip "+s.status;
-chip.textContent="状态："+(s.rejected?"已否决":statusText(s.status));
+if(s.status===k){s.status="pending";s.archived=false} /* 再点一次已选的，回到待审核 */
+else{s.status=k;s.archived=k==="pass"} /* 通过即归档；改成修改则回队列 */
+save();render(); /* 通过后立刻离开待审列表，进「看已归档」 */
 };
 });
-body.querySelector("[data-a=archive]").onclick=()=>{
-s.archived=!s.archived;save();render();
-};
 const rejBtnEl=body.querySelector("[data-a=reject],[data-a=unreject]");
 if(rejBtnEl)rejBtnEl.onclick=()=>{
 if(s.rejected){s.rejected=false;save();render()}
-else if(confirm("否定这个选题？它会从待审队列消失，可在「看已否决」里恢复。")){s.rejected=true;save();render()}
+else{s.rejected=true;save();render()} /* 否决不弹窗，直接否决；可在「看已否决」恢复 */
 };
 drawGrid();drawViewer();drawCopy();
 }
@@ -504,9 +498,10 @@ return t;
 $("#exportBtn").onclick=()=>{
 const[p,pa,f,rj]=counts();const lines=[],rejLines=[];
 items.forEach(it=>{
-const s=st(it);if(s.archived&&!s.rejected)return;
+const s=st(it);
 const v=ver(it);const out=s.rejected?rejLines:lines;
 out.push(`\n《${v.title}》v${v.version}`+
+(s.rejected?"（已否决）":s.status==="pass"?"（已通过·归档）":s.status==="fix"?"（修改）":"（待审核）")+
 (v.version!==it.currentVersion?"（看的是旧版）":""));
 const b=curNotes(it);
 if(b.note)out.push("整篇意见："+b.note);
