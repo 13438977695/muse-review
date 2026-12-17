@@ -313,7 +313,7 @@ el.innerHTML=`<div class="row">
 <img loading="lazy" src="${it.pages[0].thumb}" alt="">
 <div class="t"><b>${esc(v.title)}</b>
 <span>${esc(it.group)} · ${it.pages.length}${it.kind==="album"?"页":it.kind==="clips"?"条短视频":"支视频"} · v${v.version}${v.version!==it.currentVersion?"（查看旧版）":""}</span></div>
-<span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span><button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="chev">展开 ▾</span></div>
+<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span><span class="chev">展开 ▾</span></div>
 <div class="body"></div>`;
 el.querySelector(".rej").onclick=e=>{
 e.stopPropagation();
@@ -357,9 +357,9 @@ body.innerHTML=`
 <textarea class="pnote" placeholder="比如：这一页标题太直白"></textarea></div>
 </div>
 <div class="actions">
-<button data-a="pass" class="${s.status==="pass"?"on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"?"取消通过":"通过"}</button>
-<button data-a="fix" class="${s.status==="fix"?"on":""}">修改</button>
 <button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否决"}</button>
+<button data-a="fix" class="${s.status==="fix"?"on":""}">修改</button>
+<button data-a="pass" class="${s.status==="pass"?"on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"?"取消通过":"通过"}</button>
 </div>
 <div class="dl"></div>
 </div>
