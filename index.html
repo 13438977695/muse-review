@@ -286,7 +286,7 @@ function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt
 function statusText(s){return s==="pass"?"通过":s==="fix"?"修改":"待审核"}
 function summaryHTML(p,pa,f,rj){
 return `<span class="pill pending"><span class="dot"></span>待审核 <b>${p}</b> 篇</span>`+
-`<span class="pill pass"><span class="dot"></span>已通过（归档） <b>${pa}</b> 篇</span>`+
+`<span class="pill pass"><span class="dot"></span>已通过 <b>${pa}</b> 篇</span>`+
 `<span class="pill fix"><span class="dot"></span>修改 <b>${f}</b> 篇</span>`+
 `<span class="pill rejected"><span class="dot"></span>已否决 <b>${rj||0}</b> 篇</span>`;
 }
@@ -357,7 +357,7 @@ body.innerHTML=`
 <textarea class="pnote" placeholder="比如：这一页标题太直白"></textarea></div>
 </div>
 <div class="actions">
-<button data-a="pass" class="${s.status==="pass"?"on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"?"取消通过":"通过（归档）"}</button>
+<button data-a="pass" class="${s.status==="pass"?"on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"?"取消通过":"通过"}</button>
 <button data-a="fix" class="${s.status==="fix"?"on":""}">修改</button>
 <button data-a="${s.rejected?"unreject":"reject"}">${s.rejected?"恢复该选题":"否决"}</button>
 </div>
