@@ -84,8 +84,10 @@ main{max-width:1060px;margin:0 auto;padding:22px 20px 56px}
 .badge.fix{background:var(--red-tint);color:#96402c;border-color:#ecc9bc}
 .badge.pending{background:var(--amber-tint);color:var(--amber);border-color:#e7d6ab}
 .badge.rejected{background:#ece5d5;color:#5b5142;border-color:#d9cdae}
-.row .rej{flex:none;font-size:12.5px;padding:6px 13px;min-height:32px;color:#96402c;border-color:#e4bda9;background:#fdf3ef;white-space:nowrap}
+.row .rej{flex:none;font-size:12.5px;padding:6px 13px;min-height:32px;color:#96402c;border-color:#e4bda9;background:#fdf3ef;white-space:nowrap;margin-right:12px}
 .row .rej.restore{color:var(--green-deep);border-color:#b9d4c1;background:#f2f7f1}
+.row .pass-btn{flex:none;font-size:12.5px;font-weight:600;padding:6px 15px;min-height:32px;color:var(--green-deep);border-color:#b9d4c1;background:#f2f7f1;white-space:nowrap}
+.row .pass-btn.on{background:var(--green);border-color:var(--green-deep);color:#fff}
 button[data-a="reject"]{color:#96402c;border-color:#e4bda9;background:#fdf3ef;font-weight:600}
 button[data-a="unreject"]{color:var(--green-deep);border-color:#b9d4c1;background:#f2f7f1;font-weight:600}
 .chev{flex:none;color:var(--green);font-size:13px;font-weight:600;white-space:nowrap;
@@ -197,9 +199,12 @@ button[data-a="fix"].on{background:var(--red);border-color:#96402c;color:#fff;
   #summary{padding:0 15px 12px}
   .pill{padding:4px 11px;font-size:12.5px}
   main{padding:16px 12px 44px}
-  .row{gap:12px;padding:12px 14px}
+  .row{gap:8px;padding:12px 14px}
   .row img{width:48px;height:64px;border-radius:8px}
   .row .t b{font-size:15.5px}
+  .row .rej{padding:5px 10px;margin-right:2px}
+  .row .pass-btn{padding:5px 11px}
+  .badge{padding:3px 8px}
   .chev{padding:5px 10px;font-size:12.5px}
   .body{padding:14px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
@@ -313,12 +318,18 @@ el.innerHTML=`<div class="row">
 <img loading="lazy" src="${it.pages[0].thumb}" alt="">
 <div class="t"><b>${esc(v.title)}</b>
 <span>${esc(it.group)} · ${it.pages.length}${it.kind==="album"?"页":it.kind==="clips"?"条短视频":"支视频"} · v${v.version}${v.version!==it.currentVersion?"（查看旧版）":""}</span></div>
-<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span><span class="chev">展开 ▾</span></div>
+<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span><span class="chev">展开 ▾</span><button class="pass-btn${s.status==="pass"&&!s.rejected?" on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"&&!s.rejected?"取消通过":"通过"}</button></div>
 <div class="body"></div>`;
 el.querySelector(".rej").onclick=e=>{
 e.stopPropagation();
 if(s.rejected){s.rejected=false;save();render()}
 else{s.rejected=true;save();render()} /* 否决不弹窗，直接否决；可在「看已否决」恢复 */
+};
+el.querySelector(".pass-btn").onclick=e=>{
+e.stopPropagation();
+if(s.status==="pass"&&!s.rejected){s.status="pending";s.archived=false} /* 已归档里取消通过，回待审队列 */
+else{s.rejected=false;s.status="pass";s.archived=true} /* 通过即归档，离开待审列表 */
+save();render();
 };
 el.querySelector(".row").onclick=()=>{
 const open=el.classList.toggle("open");
