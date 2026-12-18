@@ -268,6 +268,11 @@ s.seenVersion=it.currentVersion;
 bucket(s,it.currentVersion);
 save();
 }
+if(it.forcedStatus&&s.forcedApplied!==it.forcedAt){ /* 聊天里已定的发布/否决，同步覆盖本地旧状态，只应用一次 */
+if(it.forcedStatus==="pass"){s.rejected=false;s.status="pass";s.archived=true}
+else if(it.forcedStatus==="rejected"){s.rejected=true;s.archived=false}
+s.forcedApplied=it.forcedAt;save();
+}
 if(!s.rejected){ /* 通过即归档、已归档就是已通过：旧状态就地归一 */
 const wantArchived=s.status==="pass";
 if(s.archived!==wantArchived){s.archived=wantArchived;save()}
