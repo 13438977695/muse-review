@@ -356,9 +356,12 @@ catch(e){prompt("复制下面内容",t)}
 function render(){
 const list=$("#list");list.innerHTML="";
 $("#summary").innerHTML=summaryHTML(...counts())+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("");
-$("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{section=b.dataset.sec;render()});
+$("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
+if(b.dataset.sec!=="all"&&!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
+section=b.dataset.sec;render()});
 [...items].sort((a,b)=>(isLocked(a)?1:0)-(isLocked(b)?1:0)).forEach(it=>{
-if(section!=="all"&&(it.section||"lab")!==section)return;
+if(section==="all"){if(!unlocked&&it.visibility!=="public")return}
+else if((it.section||"lab")!==section)return;
 const s=st(it);
 if(view==="rejected"?!s.rejected:view==="archived"?!(s.archived&&s.status==="pass"&&!s.rejected):(s.archived||s.rejected||s.status==="pass"))return;
 const v=ver(it);
@@ -547,7 +550,9 @@ const b=el.querySelector(".badge");
 b.className="badge "+(s.rejected?"rejected":s.status);
 b.textContent=s.rejected?"已否决":statusText(s.status);
 $("#summary").innerHTML=summaryHTML(...counts())+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("");
-$("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{section=b.dataset.sec;render()});
+$("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
+if(b.dataset.sec!=="all"&&!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
+section=b.dataset.sec;render()});
 }
 function recordText(it){
 const s=st(it),v=ver(it);
@@ -563,7 +568,8 @@ return t;
 $("#exportBtn").onclick=()=>{
 const[p,pa,f,rj]=counts();const lines=[],rejLines=[];
 [...items].sort((a,b)=>(isLocked(a)?1:0)-(isLocked(b)?1:0)).forEach(it=>{
-if(section!=="all"&&(it.section||"lab")!==section)return;
+if(section==="all"){if(!unlocked&&it.visibility!=="public")return}
+else if((it.section||"lab")!==section)return;
 const s=st(it);
 const v=ver(it);const out=s.rejected?rejLines:lines;
 out.push(`\n《${v.title}》v${v.version}`+
