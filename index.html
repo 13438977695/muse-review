@@ -39,6 +39,8 @@ header h1{font-family:var(--serif);font-size:25px;font-weight:700;letter-spacing
 header .sub{margin:3px 0 0;color:var(--muted);font-size:12.5px}
 .header-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 #summary{max-width:1060px;margin:0 auto;padding:0 20px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#summary .secs{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#summary .secs button{width:100%}
 #summary .loading{color:var(--muted);font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;
   font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
@@ -358,7 +360,7 @@ catch(e){prompt("复制下面内容",t)}
 }
 function render(){
 const list=$("#list");list.innerHTML="";
-$("#summary").innerHTML=summaryHTML(...counts())+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("");
+$("#summary").innerHTML=summaryHTML(...counts())+`<div class="secs">`+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("")+`</div>`;
 $("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
 if(!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
 section=b.dataset.sec;render()});
@@ -552,7 +554,7 @@ el.querySelector(".row b").textContent=v.title;
 const b=el.querySelector(".badge");
 b.className="badge "+(s.rejected?"rejected":s.status);
 b.textContent=s.rejected?"已否决":statusText(s.status);
-$("#summary").innerHTML=summaryHTML(...counts())+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("");
+$("#summary").innerHTML=summaryHTML(...counts())+`<div class="secs">`+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("")+`</div>`;
 $("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
 if(!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
 section=b.dataset.sec;render()});
