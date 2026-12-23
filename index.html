@@ -336,14 +336,14 @@ el.innerHTML=`<div class="row">
 <img loading="lazy" src="${it.pages[0].thumb}" alt="" ${isLocked(it)?'style="filter:blur(8px)"':""}>
 <div class="t"><b>${esc(v.title)}</b>
 <span>${SECTIONS[it.section||"lab"]} · ${esc(it.group)} · ${it.pages.length}${it.kind==="album"?"页":it.kind==="clips"?"条短视频":"支视频"} · v${v.version}${v.version!==it.currentVersion?"（查看旧版）":""}</span></div>
-<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span>${isLocked(it)?'<span class="badge">🔒 已锁</span>':'<span class="badge">公开</span>'}<span class="chev">展开 ▾</span><button class="pass-btn${s.status==="pass"&&!s.rejected?" on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"&&!s.rejected?"取消通过":"通过"}</button></div>
+${isLocked(it)?"":`<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button>`}<span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span>${isLocked(it)?'<span class="badge">🔒 已锁</span>':'<span class="badge">公开</span>'}<span class="chev">展开 ▾</span>${isLocked(it)?"":`<button class="pass-btn${s.status==="pass"&&!s.rejected?" on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"&&!s.rejected?"取消通过":"通过"}</button>`}</div>
 <div class="body"></div>`;
-el.querySelector(".rej").onclick=e=>{
+const _rej=el.querySelector(".rej");if(_rej)_rej.onclick=e=>{
 e.stopPropagation();
 if(s.rejected){s.rejected=false;save();render()}
 else{s.rejected=true;save();render()} /* 否决不弹窗，直接否决；可在「看已否决」恢复 */
 };
-el.querySelector(".pass-btn").onclick=e=>{
+const _pass=el.querySelector(".pass-btn");if(_pass)_pass.onclick=e=>{
 e.stopPropagation();
 if(s.status==="pass"&&!s.rejected){s.status="pending";s.archived=false} /* 已归档里取消通过，回待审队列 */
 else{s.rejected=false;s.status="pass";s.archived=true} /* 通过即归档，离开待审列表 */
