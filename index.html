@@ -155,7 +155,10 @@ select{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;min-heig
 .note-box{background:#fbf5e6;border:1px solid var(--line-soft);border-radius:13px;
   padding:11px 14px;font-size:13px;color:#6f6350;margin-top:12px;line-height:1.7}
 .note-box b{color:var(--amber)}
-.dl{margin-top:4px}
+.dl{margin-top:10px}
+.dl .zip-btn{width:100%;padding:12px;font-weight:700;margin:8px 0}
+.dl .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.dl .pages a{text-align:center;margin:0}
 .dl a{display:inline-block;margin:0 8px 8px 0;color:var(--green-deep);font-size:13.5px;font-weight:600;
   text-decoration:none;border:1px solid #c4dccb;background:#f2f7f1;border-radius:999px;padding:6px 14px;
   transition:background .15s ease}
@@ -275,7 +278,7 @@ alert("密码不对");return false;
 let items=[],state=JSON.parse(localStorage.getItem(LS)||"{}");
 state.items=state.items||{};
 let view="queue";let section="all";
-const SECTIONS={all:"全部",lab:"深拆局",personal:"菠萝油",campus:"松山湖"};
+const SECTIONS={lab:"深拆局",personal:"菠萝油",campus:"松山湖"};
 const $=s=>document.querySelector(s);
 function save(){localStorage.setItem(LS,JSON.stringify(state))}
 function bucket(s,v){
@@ -357,7 +360,7 @@ function render(){
 const list=$("#list");list.innerHTML="";
 $("#summary").innerHTML=summaryHTML(...counts())+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("");
 $("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
-if(b.dataset.sec!=="all"&&!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
+if(!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
 section=b.dataset.sec;render()});
 [...items].sort((a,b)=>(isLocked(a)?1:0)-(isLocked(b)?1:0)).forEach(it=>{
 if(section==="all"){if(!unlocked&&it.visibility!=="public")return}
@@ -489,7 +492,7 @@ body.querySelector(".vnote").innerHTML=
 (vv.version!==it.currentVersion?`<br>正在看旧版，旧版意见已清空、只在导出历史里保留。`:"");
 const dl=body.querySelector(".dl");
 const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>原图第${i+1}页</a>`).join("");
-if(origLinks){dl.innerHTML=`<label>下载无损原图（1080）</label><div class="bar"><button data-a="zip">一键下载全部原图</button></div>${origLinks}`;
+if(origLinks){dl.innerHTML=`<label>下载无损原图（1080）</label><button class="primary zip-btn" data-a="zip">一键下载全部原图</button><div class="pages">${origLinks}</div>`;
 dl.querySelector("[data-a=zip]").onclick=async e=>{e.target.textContent="打包中…";try{await downloadZip(it)}finally{e.target.textContent="一键下载全部原图"}};}
 if(s.status==="pass"){
 const links=it.pages.map((p,i)=>{
@@ -551,7 +554,7 @@ b.className="badge "+(s.rejected?"rejected":s.status);
 b.textContent=s.rejected?"已否决":statusText(s.status);
 $("#summary").innerHTML=summaryHTML(...counts())+Object.keys(SECTIONS).map(k=>`<button data-sec="${k}" class="${section===k?"primary":""}">${SECTIONS[k]}</button>`).join("");
 $("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
-if(b.dataset.sec!=="all"&&!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
+if(!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
 section=b.dataset.sec;render()});
 }
 function recordText(it){
