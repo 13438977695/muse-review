@@ -234,6 +234,37 @@ const LS="review-platform-v1";
 const PASS_HASH="2285a3be4cefe9ef31f12e6e45b8580cf437cedb2dd5f5cb753ee9654cf0d43c";
 let unlocked=sessionStorage.getItem("review-unlocked")==="1";
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+
+async function downloadZip(it){
+const files=it.pages.filter(p=>p.orig);
+if(!files.length)return;
+const enc=new TextEncoder();let offset=0;const chunks=[],central=[];
+const crcTable=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcTable[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+for(let i=0;i<files.length;i++){
+const data=new Uint8Array(await(await fetch(files[i].orig)).arrayBuffer());
+const name=enc.encode(String(i+1).padStart(2,"0")+".jpg");
+const crc=crc32(data);
+const head=new DataView(new ArrayBuffer(30));
+head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(8,0,true);
+head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+head.setUint16(26,name.length,true);
+chunks.push(new Uint8Array(head.buffer),name,data);
+const cen=new DataView(new ArrayBuffer(46));
+cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+central.push(new Uint8Array(cen.buffer),name);
+offset+=30+name.length+data.length;
+}
+const cenSize=central.reduce((a,c)=>a+c.length,0);
+const end=new DataView(new ArrayBuffer(22));
+end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+const blob=new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+a.download=it.key+"-原图.zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 function isLocked(it){return it.visibility!=="public"&&!unlocked}
 async function tryUnlock(){
 const pw=prompt("这条作品已锁，输入密码打开全部锁住的作品");
@@ -455,7 +486,8 @@ body.querySelector(".vnote").innerHTML=
 (vv.version!==it.currentVersion?`<br>正在看旧版，旧版意见已清空、只在导出历史里保留。`:"");
 const dl=body.querySelector(".dl");
 const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>原图第${i+1}页</a>`).join("");
-if(origLinks)dl.innerHTML=`<label>下载无损原图（1080）</label>${origLinks}`;
+if(origLinks){dl.innerHTML=`<label>下载无损原图（1080）</label><div class="bar"><button data-a="zip">一键下载全部原图</button></div>${origLinks}`;
+dl.querySelector("[data-a=zip]").onclick=async e=>{e.target.textContent="打包中…";try{await downloadZip(it)}finally{e.target.textContent="一键下载全部原图"}};}
 if(s.status==="pass"){
 const links=it.pages.map((p,i)=>{
 const src=pageSrc(p);
