@@ -231,6 +231,16 @@ button[data-a="fix"].on{background:var(--red);border-color:#96402c;color:#fff;
 <main id="list"></main>
 <script>
 const LS="review-platform-v1";
+const PASS_HASH="2285a3be4cefe9ef31f12e6e45b8580cf437cedb2dd5f5cb753ee9654cf0d43c";
+let unlocked=sessionStorage.getItem("review-unlocked")==="1";
+async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function isLocked(it){return it.visibility!=="public"&&!unlocked}
+async function tryUnlock(){
+const pw=prompt("这条作品已锁，输入密码打开全部锁住的作品");
+if(pw===null)return false;
+if(await sha256(pw)===PASS_HASH){unlocked=true;sessionStorage.setItem("review-unlocked","1");render();return true}
+alert("密码不对");return false;
+}
 let items=[],state=JSON.parse(localStorage.getItem(LS)||"{}");
 state.items=state.items||{};
 let view="queue";
@@ -320,10 +330,10 @@ if(view==="rejected"?!s.rejected:view==="archived"?!(s.archived&&s.status==="pas
 const v=ver(it);
 const el=document.createElement("section");el.className="item";el.id="it-"+it.key;
 el.innerHTML=`<div class="row">
-<img loading="lazy" src="${it.pages[0].thumb}" alt="">
+<img loading="lazy" src="${it.pages[0].thumb}" alt="" ${isLocked(it)?'style="filter:blur(8px)"':""}>
 <div class="t"><b>${esc(v.title)}</b>
 <span>${esc(it.group)} · ${it.pages.length}${it.kind==="album"?"页":it.kind==="clips"?"条短视频":"支视频"} · v${v.version}${v.version!==it.currentVersion?"（查看旧版）":""}</span></div>
-<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span><span class="chev">展开 ▾</span><button class="pass-btn${s.status==="pass"&&!s.rejected?" on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"&&!s.rejected?"取消通过":"通过"}</button></div>
+<button class="rej${s.rejected?" restore":""}">${s.rejected?"恢复":"否决"}</button><span class="badge ${s.rejected?"rejected":s.status}">${s.rejected?"已否决":statusText(s.status)}</span>${isLocked(it)?'<span class="badge">🔒 已锁</span>':'<span class="badge">公开</span>'}<span class="chev">展开 ▾</span><button class="pass-btn${s.status==="pass"&&!s.rejected?" on":""}" title="通过即归档，不再出现在待审列表">${s.status==="pass"&&!s.rejected?"取消通过":"通过"}</button></div>
 <div class="body"></div>`;
 el.querySelector(".rej").onclick=e=>{
 e.stopPropagation();
@@ -336,7 +346,8 @@ if(s.status==="pass"&&!s.rejected){s.status="pending";s.archived=false} /* 已�
 else{s.rejected=false;s.status="pass";s.archived=true} /* 通过即归档，离开待审列表 */
 save();render();
 };
-el.querySelector(".row").onclick=()=>{
+el.querySelector(".row").onclick=async()=>{
+if(isLocked(it)){await tryUnlock();return}
 const open=el.classList.toggle("open");
 el.querySelector(".chev").textContent=open?"收起 ▴":"展开 ▾";
 if(open&&!el.dataset.built){buildBody(it,el.querySelector(".body"));el.dataset.built=1}
@@ -440,10 +451,12 @@ body.querySelector(".vnote").innerHTML=
 (vv.mediaNote?`<br>${esc(vv.mediaNote)}`:"")+
 (vv.version!==it.currentVersion?`<br>正在看旧版，旧版意见已清空、只在导出历史里保留。`:"");
 const dl=body.querySelector(".dl");
+const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>原图第${i+1}页</a>`).join("");
+if(origLinks)dl.innerHTML=`<label>下载无损原图（1080）</label>${origLinks}`;
 if(s.status==="pass"){
 const links=it.pages.map((p,i)=>{
 const src=pageSrc(p);
-return `<a href="${src.src}" download>下载第${i+1}${p.type==="video"?"条":"页"}</a>`;
+return `<a href="${p.orig||src.src}" download>下载第${i+1}${p.type==="video"?"条":"页"}${p.orig?"原图":""}</a>`;
 }).join("");
 dl.innerHTML=`<label>已通过并归档，可下载保存</label>${links}
 <div class="bar"><button data-a="record">导出文案与审核记录</button></div>`;
@@ -453,7 +466,7 @@ const a=document.createElement("a");
 a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));
 a.download=it.key+"-审核记录.txt";a.click();
 };
-}else dl.innerHTML="";
+}
 }
 body.querySelector(".pnote").oninput=e=>{
 if(ver(it).version!==it.currentVersion)return;
