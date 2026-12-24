@@ -240,14 +240,14 @@ const PASS_HASH="2285a3be4cefe9ef31f12e6e45b8580cf437cedb2dd5f5cb753ee9654cf0d43
 let unlocked=sessionStorage.getItem("review-unlocked")==="1";
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 
-async function downloadZip(it){
-const files=it.pages.filter(p=>p.orig);
+async function downloadZip(it,field="orig",suffix="原图"){
+const files=it.pages.filter(p=>p[field]);
 if(!files.length)return;
 const enc=new TextEncoder();let offset=0;const chunks=[],central=[];
 const crcTable=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcTable[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 for(let i=0;i<files.length;i++){
-const data=new Uint8Array(await(await fetch(files[i].orig)).arrayBuffer());
+const data=new Uint8Array(await(await fetch(files[i][field])).arrayBuffer());
 const name=enc.encode(String(i+1).padStart(2,"0")+".jpg");
 const crc=crc32(data);
 const head=new DataView(new ArrayBuffer(30));
@@ -268,7 +268,7 @@ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint1
 end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
 const blob=new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
 const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-a.download=it.key+"-原图.zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+a.download=it.key+"-"+suffix+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function isLocked(it){return it.visibility!=="public"&&!unlocked}
 async function tryUnlock(){
@@ -493,16 +493,23 @@ body.querySelector(".vnote").innerHTML=
 (vv.mediaNote?`<br>${esc(vv.mediaNote)}`:"")+
 (vv.version!==it.currentVersion?`<br>正在看旧版，旧版意见已清空、只在导出历史里保留。`:"");
 const dl=body.querySelector(".dl");
-const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>原图第${i+1}页</a>`).join("");
-if(origLinks){dl.innerHTML=`<label>下载无损原图（1080）</label><button class="primary zip-btn" data-a="zip">一键下载全部原图</button><div class="pages">${origLinks}</div>`;
-dl.querySelector("[data-a=zip]").onclick=async e=>{e.target.textContent="打包中…";try{await downloadZip(it)}finally{e.target.textContent="一键下载全部原图"}};}
+const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>1080第${i+1}页</a>`).join("");
+const hdLinks=it.pages.filter(p=>p.hd).map((p,i)=>`<a href="${p.hd}" download>高清第${i+1}页</a>`).join("");
+if(origLinks){
+if(hdLinks){dl.innerHTML=`<label>下载原图（预览为轻量版，下载可选清晰度）</label><button class="primary zip-btn" data-a="zip1080">下载1080版（全部20张）</button><button class="primary zip-btn" data-a="ziphd">下载高清版 2160×2880（全部20张）</button><div class="pages">${origLinks}</div><div class="pages">${hdLinks}</div>`;
+const b1=dl.querySelector("[data-a=zip1080]"),b2=dl.querySelector("[data-a=ziphd]");
+b1.onclick=async()=>{const t=b1.textContent;b1.textContent="打包中…";try{await downloadZip(it,"orig","1080版")}finally{b1.textContent=t}};
+b2.onclick=async()=>{const t=b2.textContent;b2.textContent="打包中…";try{await downloadZip(it,"hd","高清版")}finally{b2.textContent=t}};}
+else{dl.innerHTML=`<label>下载无损原图（1080）</label><button class="primary zip-btn" data-a="zip">一键下载全部原图</button><div class="pages">${origLinks}</div>`;
+dl.querySelector("[data-a=zip]").onclick=async e=>{e.target.textContent="打包中…";try{await downloadZip(it)}finally{e.target.textContent="一键下载全部原图"}};}}
 if(s.status==="pass"){
 const links=it.pages.map((p,i)=>{
 const src=pageSrc(p);
 return `<a href="${p.orig||src.src}" download>下载第${i+1}${p.type==="video"?"条":"页"}${p.orig?"原图":""}</a>`;
 }).join("");
-dl.innerHTML=`<label>已通过并归档，可下载保存</label>${links}
-<div class="bar"><button data-a="record">导出文案与审核记录</button></div>`;
+if(hdLinks){dl.insertAdjacentHTML("beforeend",`<label>已通过并归档，可下载保存</label><div class="bar"><button data-a="record">导出文案与审核记录</button></div>`);}
+else{dl.innerHTML=`<label>已通过并归档，可下载保存</label>${links}
+<div class="bar"><button data-a="record">导出文案与审核记录</button></div>`;}
 dl.querySelector("[data-a=record]").onclick=()=>{
 const txt=recordText(it);
 const a=document.createElement("a");
