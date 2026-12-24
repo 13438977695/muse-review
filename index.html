@@ -496,7 +496,7 @@ const dl=body.querySelector(".dl");
 const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>1080第${i+1}页</a>`).join("");
 const hdLinks=it.pages.filter(p=>p.hd).map((p,i)=>`<a href="${p.hd}" download>高清第${i+1}页</a>`).join("");
 if(origLinks){
-if(hdLinks){dl.innerHTML=`<label>下载原图（预览为轻量版，下载可选清晰度）</label><button class="primary zip-btn" data-a="zipchoose">一键下载全部原图</button><div class="pages">${origLinks}</div><div class="pages">${hdLinks}</div>`;
+if(hdLinks){dl.innerHTML=`<label>下载原图（预览为轻量版，下载可选清晰度）</label><button class="primary zip-btn" data-a="zipchoose">一键下载全部原图</button>`;
 dl.querySelector("[data-a=zipchoose]").onclick=()=>{
 const ov=document.createElement("div");
 ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px";
