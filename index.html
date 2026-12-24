@@ -463,7 +463,24 @@ pn.disabled=!isCur;
 pn.placeholder=isCur?"比如：这一页标题太直白":"旧版意见已清空，只在导出历史里保留";
 pn.value=isCur?(curNotes(it).pageNotes[cur+1]||""):"";
 if(p.type==="image"){
-viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">`;
+viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">${p.orig?'<button class="singledl" style="position:absolute;right:10px;bottom:10px;padding:9px 14px;border:none;border-radius:999px;background:rgba(17,17,17,.82);color:#fff;font-size:14px;font-weight:700;cursor:pointer">下载本张</button>':""}`;
+const sdl=viewer.querySelector(".singledl");
+if(sdl)sdl.onclick=()=>{
+const opts=[["orig","1080版（1080×1440）"],["hd","高清版（2160×2880）"],["uhd","超清版（1856×2480）"]].filter(([f])=>p[f]);
+const ov=document.createElement("div");
+ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px";
+ov.innerHTML=`<div style="background:#fff;color:#111;border-radius:16px;padding:22px;width:min(340px,100%);text-align:center">
+<div style="font-weight:700;font-size:17px;margin-bottom:6px">选择下载清晰度</div>
+<div style="color:#666;font-size:13px;margin-bottom:16px">第${cur+1}张</div>
+${opts.map(([f,label],idx)=>`<button data-f="${f}" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;${idx===opts.length-1?"border:none;background:#111;color:#fff;font-weight:700":"border:1px solid #ddd;background:#fff"};font-size:15px">${label}</button>`).join("")}
+<button data-f="cancel" style="display:block;width:100%;padding:10px;margin-top:4px;border:none;background:none;color:#888;font-size:14px">取消</button></div>`;
+document.body.appendChild(ov);
+ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ov.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+const f=btn.dataset.f;ov.remove();if(f==="cancel")return;
+const a=document.createElement("a");a.href=p[f];a.download=it.key+"-"+String(cur+1).padStart(2,"0")+"-"+f+".jpg";document.body.appendChild(a);a.click();a.remove();
+});
+};
 }else{
 viewer.innerHTML=`<video preload="none" poster="${src.thumb}" src="${src.src}" playsinline ${it.kind==="clips"?"loop":""}></video>
 <button class="bigplay" aria-label="播放">▶</button>
