@@ -495,6 +495,7 @@ body.querySelector(".vnote").innerHTML=
 const dl=body.querySelector(".dl");
 const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>1080第${i+1}页</a>`).join("");
 const hdLinks=it.pages.filter(p=>p.hd).map((p,i)=>`<a href="${p.hd}" download>高清第${i+1}页</a>`).join("");
+const hasUhd=it.pages.some(p=>p.uhd);
 if(origLinks){
 if(hdLinks){dl.innerHTML=`<label>下载原图（预览为轻量版，下载可选清晰度）</label><button class="primary zip-btn" data-a="zipchoose">一键下载全部原图</button>`;
 dl.querySelector("[data-a=zipchoose]").onclick=()=>{
@@ -504,14 +505,15 @@ ov.innerHTML=`<div style="background:#fff;color:#111;border-radius:16px;padding:
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">选择下载清晰度</div>
 <div style="color:#666;font-size:13px;margin-bottom:16px">全部20张，打包为zip</div>
 <button data-c="1080" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:15px">1080版（1080×1440）</button>
-<button data-c="hd" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;background:#111;color:#fff;font-size:15px;font-weight:700">高清版（2160×2880）</button>
+<button data-c="hd" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:15px">高清版（2160×2880）</button>
+${hasUhd?'<button data-c="uhd" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;background:#111;color:#fff;font-size:15px;font-weight:700">超清版（1856×2480）</button>':""}
 <button data-c="cancel" style="display:block;width:100%;padding:10px;margin-top:4px;border:none;background:none;color:#888;font-size:14px">取消</button></div>`;
 document.body.appendChild(ov);
 ov.onclick=e=>{if(e.target===ov)ov.remove()};
 ov.querySelectorAll("button").forEach(btn=>btn.onclick=async()=>{
 const c=btn.dataset.c;if(c==="cancel"){ov.remove();return}
 btn.textContent="打包中…";btn.disabled=true;
-try{await downloadZip(it,c==="hd"?"hd":"orig",c==="hd"?"高清版":"1080版")}finally{ov.remove()}
+try{await downloadZip(it,c==="uhd"?"uhd":c==="hd"?"hd":"orig",c==="uhd"?"超清版":c==="hd"?"高清版":"1080版")}finally{ov.remove()}
 });
 };}
 else{dl.innerHTML=`<label>下载无损原图（1080）</label><button class="primary zip-btn" data-a="zip">一键下载全部原图</button><div class="pages">${origLinks}</div>`;
