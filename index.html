@@ -160,7 +160,7 @@ select{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;min-heig
 .dl{margin-top:10px}
 .dl .zip-btn{width:100%;padding:12px;font-weight:700;margin:8px 0}
 .dl .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.dl .pages a{text-align:center;margin:0}
+.dl .pages a,.dl .pages button{text-align:center;margin:0;padding:9px 6px;border:1px solid #cfe3d4;border-radius:999px;background:#f2f8f3;color:var(--green-deep);font-size:13.5px;font-weight:600;cursor:pointer}
 .dl a{display:inline-block;margin:0 8px 8px 0;color:var(--green-deep);font-size:13.5px;font-weight:600;
   text-decoration:none;border:1px solid #c4dccb;background:#f2f7f1;border-radius:999px;padding:6px 14px;
   transition:background .15s ease}
@@ -463,24 +463,7 @@ pn.disabled=!isCur;
 pn.placeholder=isCur?"比如：这一页标题太直白":"旧版意见已清空，只在导出历史里保留";
 pn.value=isCur?(curNotes(it).pageNotes[cur+1]||""):"";
 if(p.type==="image"){
-viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">${p.orig?'<button class="singledl" style="position:absolute;right:10px;bottom:10px;padding:9px 14px;border:none;border-radius:999px;background:rgba(17,17,17,.82);color:#fff;font-size:14px;font-weight:700;cursor:pointer">下载本张</button>':""}`;
-const sdl=viewer.querySelector(".singledl");
-if(sdl)sdl.onclick=()=>{
-const opts=[["orig","1080版（1080×1440）"],["hd","高清版（2160×2880）"],["uhd","超清版（1856×2480）"]].filter(([f])=>p[f]);
-const ov=document.createElement("div");
-ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px";
-ov.innerHTML=`<div style="background:#fff;color:#111;border-radius:16px;padding:22px;width:min(340px,100%);text-align:center">
-<div style="font-weight:700;font-size:17px;margin-bottom:6px">选择下载清晰度</div>
-<div style="color:#666;font-size:13px;margin-bottom:16px">第${cur+1}张</div>
-${opts.map(([f,label],idx)=>`<button data-f="${f}" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;${idx===opts.length-1?"border:none;background:#111;color:#fff;font-weight:700":"border:1px solid #ddd;background:#fff"};font-size:15px">${label}</button>`).join("")}
-<button data-f="cancel" style="display:block;width:100%;padding:10px;margin-top:4px;border:none;background:none;color:#888;font-size:14px">取消</button></div>`;
-document.body.appendChild(ov);
-ov.onclick=e=>{if(e.target===ov)ov.remove()};
-ov.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
-const f=btn.dataset.f;ov.remove();if(f==="cancel")return;
-const a=document.createElement("a");a.href=p[f];a.download=it.key+"-"+String(cur+1).padStart(2,"0")+"-"+f+".jpg";document.body.appendChild(a);a.click();a.remove();
-});
-};
+viewer.innerHTML=`<img src="${src.src}" alt="第${cur+1}页">`;
 }else{
 viewer.innerHTML=`<video preload="none" poster="${src.thumb}" src="${src.src}" playsinline ${it.kind==="clips"?"loop":""}></video>
 <button class="bigplay" aria-label="播放">▶</button>
@@ -510,37 +493,40 @@ body.querySelector(".vnote").innerHTML=
 (vv.mediaNote?`<br>${esc(vv.mediaNote)}`:"")+
 (vv.version!==it.currentVersion?`<br>正在看旧版，旧版意见已清空、只在导出历史里保留。`:"");
 const dl=body.querySelector(".dl");
-const origLinks=it.pages.filter(p=>p.orig).map((p,i)=>`<a href="${p.orig}" download>1080第${i+1}页</a>`).join("");
-const hdLinks=it.pages.filter(p=>p.hd).map((p,i)=>`<a href="${p.hd}" download>高清第${i+1}页</a>`).join("");
-const hasUhd=it.pages.some(p=>p.uhd);
-if(origLinks){
-if(hdLinks){dl.innerHTML=`<label>下载原图（预览为轻量版，下载可选清晰度）</label><button class="primary zip-btn" data-a="zipchoose">一键下载全部原图</button>`;
-dl.querySelector("[data-a=zipchoose]").onclick=()=>{
+const hasOrig=it.pages.some(p=>p.orig),hasHd=it.pages.some(p=>p.hd),hasUhd=it.pages.some(p=>p.uhd);
+function qualityPopup(sub,onPick){
+const opts=[["orig","1080版（1080×1440）"],["hd","高清版（2160×2880）"],["uhd","超清版（1856×2480）"]].filter(([f])=>it.pages.some(p=>p[f]));
 const ov=document.createElement("div");
 ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px";
 ov.innerHTML=`<div style="background:#fff;color:#111;border-radius:16px;padding:22px;width:min(340px,100%);text-align:center">
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">选择下载清晰度</div>
-<div style="color:#666;font-size:13px;margin-bottom:16px">全部20张，打包为zip</div>
-<button data-c="1080" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:15px">1080版（1080×1440）</button>
-<button data-c="hd" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:15px">高清版（2160×2880）</button>
-${hasUhd?'<button data-c="uhd" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;background:#111;color:#fff;font-size:15px;font-weight:700">超清版（1856×2480）</button>':""}
-<button data-c="cancel" style="display:block;width:100%;padding:10px;margin-top:4px;border:none;background:none;color:#888;font-size:14px">取消</button></div>`;
+<div style="color:#666;font-size:13px;margin-bottom:16px">${sub}</div>
+${opts.map(([f,label],idx)=>`<button data-f="${f}" style="display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;${idx===opts.length-1?"border:none;background:#111;color:#fff;font-weight:700":"border:1px solid #ddd;background:#fff"};font-size:15px">${label}</button>`).join("")}
+<button data-f="cancel" style="display:block;width:100%;padding:10px;margin-top:4px;border:none;background:none;color:#888;font-size:14px">取消</button></div>`;
 document.body.appendChild(ov);
 ov.onclick=e=>{if(e.target===ov)ov.remove()};
 ov.querySelectorAll("button").forEach(btn=>btn.onclick=async()=>{
-const c=btn.dataset.c;if(c==="cancel"){ov.remove();return}
+const f=btn.dataset.f;if(f==="cancel"){ov.remove();return}
 btn.textContent="打包中…";btn.disabled=true;
-try{await downloadZip(it,c==="uhd"?"uhd":c==="hd"?"hd":"orig",c==="uhd"?"超清版":c==="hd"?"高清版":"1080版")}finally{ov.remove()}
+try{await onPick(f)}finally{ov.remove()}
 });
-};}
-else{dl.innerHTML=`<label>下载无损原图（1080）</label><button class="primary zip-btn" data-a="zip">一键下载全部原图</button><div class="pages">${origLinks}</div>`;
-dl.querySelector("[data-a=zip]").onclick=async e=>{e.target.textContent="打包中…";try{await downloadZip(it)}finally{e.target.textContent="一键下载全部原图"}};}}
+}
+if(hasOrig){
+dl.innerHTML=`<label>下载原图（预览为轻量版，下载可选清晰度）</label><button class="primary zip-btn" data-a="zipchoose">一键下载全部原图</button><label style="margin-top:14px">单张下载（点页码选清晰度）</label><div class="pages">${it.pages.map((p,i)=>p.orig?`<button data-page="${i}">第${i+1}页</button>`:"").join("")}</div>`;
+dl.querySelector("[data-a=zipchoose]").onclick=()=>qualityPopup(`全部${it.pages.length}张，打包为zip`,f=>downloadZip(it,f,f==="uhd"?"超清版":f==="hd"?"高清版":"1080版"));
+dl.querySelectorAll("[data-page]").forEach(btn=>btn.onclick=()=>{
+const i=+btn.dataset.page,pg=it.pages[i];
+qualityPopup(`第${i+1}页`,f=>{
+const a=document.createElement("a");a.href=pg[f];a.download=it.key+"-"+String(i+1).padStart(2,"0")+"-"+f+".jpg";document.body.appendChild(a);a.click();a.remove();
+});
+});
+}
 if(s.status==="pass"){
 const links=it.pages.map((p,i)=>{
 const src=pageSrc(p);
 return `<a href="${p.orig||src.src}" download>下载第${i+1}${p.type==="video"?"条":"页"}${p.orig?"原图":""}</a>`;
 }).join("");
-if(hdLinks){dl.insertAdjacentHTML("beforeend",`<label>已通过并归档，可下载保存</label><div class="bar"><button data-a="record">导出文案与审核记录</button></div>`);}
+if(hasHd){dl.insertAdjacentHTML("beforeend",`<label>已通过并归档，可下载保存</label><div class="bar"><button data-a="record">导出文案与审核记录</button></div>`);}
 else{dl.innerHTML=`<label>已通过并归档，可下载保存</label>${links}
 <div class="bar"><button data-a="record">导出文案与审核记录</button></div>`;}
 dl.querySelector("[data-a=record]").onclick=()=>{
