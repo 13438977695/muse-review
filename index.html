@@ -271,6 +271,8 @@ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
 a.download=it.key+"-"+suffix+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function isLocked(it){return it.visibility!=="public"&&!unlocked}
+function updAt(it){return it.updatedAt||Math.max(...(it.versions||[]).map(v=>Date.parse(v.createdAt||0)||0),0)}
+function cmpItems(a,b){const l=(isLocked(a)?1:0)-(isLocked(b)?1:0);if(l)return l;const ta=updAt(a),tb=updAt(b);return (typeof tb==="string"?Date.parse(tb):tb)-(typeof ta==="string"?Date.parse(ta):ta)}
 async function tryUnlock(){
 const pw=prompt("这条作品已锁，输入密码打开全部锁住的作品");
 if(pw===null)return false;
@@ -364,7 +366,7 @@ $("#summary").innerHTML=summaryHTML(...counts())+`<div class="secs">`+Object.key
 $("#summary").querySelectorAll("[data-sec]").forEach(b=>b.onclick=async()=>{
 if(!unlocked){if(await tryUnlock())section=b.dataset.sec;render();return}
 section=b.dataset.sec;render()});
-[...items].sort((a,b)=>(isLocked(a)?1:0)-(isLocked(b)?1:0)).forEach(it=>{
+[...items].sort(cmpItems).forEach(it=>{
 if(section==="all"){if(!unlocked&&it.visibility!=="public")return}
 else if((it.section||"lab")!==section)return;
 const s=st(it);
@@ -598,7 +600,7 @@ return t;
 }
 $("#exportBtn").onclick=()=>{
 const[p,pa,f,rj]=counts();const lines=[],rejLines=[];
-[...items].sort((a,b)=>(isLocked(a)?1:0)-(isLocked(b)?1:0)).forEach(it=>{
+[...items].sort(cmpItems).forEach(it=>{
 if(section==="all"){if(!unlocked&&it.visibility!=="public")return}
 else if((it.section||"lab")!==section)return;
 const s=st(it);
